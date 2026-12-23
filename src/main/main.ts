@@ -178,9 +178,26 @@ ipcMain.handle("addons-set-enabled", (_event, id: string, enabled: boolean) =>
   addons.setEnabled(id, enabled),
 );
 ipcMain.handle("addons-remove", (_event, id: string) => addons.remove(id));
-ipcMain.handle("addons-read-screen", (_event, id: string) =>
-  addons.readScreen(id),
+ipcMain.handle("addons-read-screen", (_event, id: string, screen?: string) =>
+  addons.readScreen(id, screen),
 );
+ipcMain.handle("addons-resolve", (_event, input: string) =>
+  addons.resolve(input),
+);
+ipcMain.handle(
+  "addons-execute",
+  (_event, addonId: string, commandId: string, itemId: string, input: string) =>
+    addons.execute(addonId, commandId, itemId, input),
+);
+ipcMain.handle("addons-create-template", async () => {
+  const result = await dialog.showOpenDialog(window, {
+    title: "Choose addon template location",
+    properties: ["openDirectory"],
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const target = path.join(result.filePaths[0], "hello-addon");
+  return addons.createTemplate(target);
+});
 
 ipcMain.handle("copy", (_event, text: string) => clipboard.writeText(text));
 ipcMain.handle("open-url", async (_event, value: string) => {

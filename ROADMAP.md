@@ -35,7 +35,8 @@
 ## Phase 4: addons and settings
 
 - [x] SDK and addon lifecycle: install, enable, disable, remove
-- [x] Addon process isolation, command loading, version compatibility, and custom screens
+- [x] Addon SDK, utility-process isolation, command loading, execution, and sandboxed custom screens
+- [x] Addon templates and developer documentation
 - [x] Schema-driven settings with SQLite persistence
 
 ## Phase 5: release

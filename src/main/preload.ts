@@ -8,7 +8,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
     setEnabled: (id: string, enabled: boolean) =>
       ipcRenderer.invoke("addons-set-enabled", id, enabled),
     remove: (id: string) => ipcRenderer.invoke("addons-remove", id),
-    readScreen: (id: string) => ipcRenderer.invoke("addons-read-screen", id),
+    readScreen: (id: string, screen?: string) =>
+      ipcRenderer.invoke("addons-read-screen", id, screen),
+    resolve: (input: string) => ipcRenderer.invoke("addons-resolve", input),
+    execute: (addonId: string, commandId: string, itemId: string, input: string) =>
+      ipcRenderer.invoke("addons-execute", addonId, commandId, itemId, input),
+    createTemplate: () => ipcRenderer.invoke("addons-create-template"),
   },
   settings: {
     getAll: () => ipcRenderer.invoke("settings-get-all"),

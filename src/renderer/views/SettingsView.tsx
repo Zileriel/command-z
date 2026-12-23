@@ -160,7 +160,10 @@ export function SettingsView({ context }: { context: Context }) {
         ))}
         <section>
           <h2>Addons</h2>
-          <button type="button" className="styled-button" onClick={async () => { await context.host.addons.install(); setAddons(await context.host.addons.list()); }}>Install addon folder</button>
+          <div className="addon-actions">
+            <button type="button" className="styled-button" onClick={async () => { await context.host.addons.install(); setAddons(await context.host.addons.list()); }}>Install addon folder</button>
+            <button type="button" className="styled-button" onClick={async () => { await context.host.addons.createTemplate(); setAddons(await context.host.addons.list()); }}>Create addon template</button>
+          </div>
           {addons.map((addon) => (
             <div className="addon-row" key={addon.id}>
               <span><strong>{addon.name}</strong><small>{addon.version}</small></span>

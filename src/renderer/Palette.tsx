@@ -2,7 +2,7 @@ import { createElement, useEffect, useRef, useState, type ReactNode } from "reac
 import { LuChevronLeft, LuSearch, LuSettings, LuX } from "react-icons/lu";
 import { Registry } from "../core/command-registry.ts";
 import { extensions } from "../extensions/index.ts";
-import type { AddonInfo, Command, Context, Item } from "../sdk/index.ts";
+import type { AddonInfo, AddonResult, Command, Context, Item } from "../sdk/index.ts";
 import { settings as settingsExtension } from "../extensions/settings/index.ts";
 import { SettingsView } from "./views/SettingsView.tsx";
 
@@ -15,6 +15,7 @@ export default function Palette() {
   const [, setVersion] = useState(0);
   const [activeView, setActiveView] = useState<ReactNode | null>(null);
   const [addons, setAddons] = useState<AddonInfo[]>([]);
+  const [addonResults, setAddonResults] = useState<AddonResult[]>([]);
   const [activeCommand, setActiveCommand] = useState<Command | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const host = window.electronAPI;
@@ -75,6 +76,7 @@ export default function Palette() {
         key: `${command.id}:${item.key}`,
         icon: item.icon ?? command.icon,
         prefix: item.prefix ?? command.prefix,
+        priority: command.priority,
       }));
       if (!produced.length && command.view) {
         commandItems.push({
@@ -91,6 +93,47 @@ export default function Palette() {
       }
       return commandItems;
     });
+    items.push(
+      ...addonResults.map((addon) => ({
+        key: `addon:${addon.addonId}:${addon.key}`,
+        title: addon.title,
+        subtitle: addon.subtitle,
+        image: addon.image,
+        prefix: addon.prefix,
+        priority: addon.priority,
+        run: async () => {
+          if (addon.screen) {
+            const html = await host.addons.readScreen(
+              addon.addonId,
+              addon.screen,
+            );
+            if (html) {
+              setActiveView(
+                <iframe
+                  title={addon.title}
+                  className="addon-screen"
+                  sandbox=""
+                  srcDoc={html}
+                />,
+              );
+            }
+            return;
+          }
+          if (addon.canRun) {
+            await host.addons.execute(
+              addon.addonId,
+              addon.commandId,
+              addon.key,
+              query,
+            );
+          }
+        },
+      })),
+    );
+    items.sort((a, b) =>
+      (b.priority ?? 0) - (a.priority ?? 0) ||
+      a.title.localeCompare(b.title),
+    );
   }
 
   useEffect(() => {
@@ -127,6 +170,17 @@ export default function Palette() {
     void host.settings.getAll().then(applyAppearance);
     void host.addons.list().then(setAddons);
   }, [host]);
+
+  useEffect(() => {
+    if (!query.trim()) {
+      setAddonResults([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      void host.addons.resolve(query).then(setAddonResults);
+    }, 40);
+    return () => clearTimeout(timer);
+  }, [host, query]);
 
   const activateItem = (index: number) => {
     const item = items[index];
@@ -223,6 +277,11 @@ export default function Palette() {
               return;
             }
             const prefixes = [...registry.resolve(next).flatMap(({ command }) => command.prefix ? [command.prefix] : [])]
+              .concat(addons.flatMap((addon) =>
+                addon.commands
+                  .map((command) => command.prefix)
+                  .filter((prefix): prefix is string => !!prefix),
+              ))
               .filter((prefix, index, all) => all.indexOf(prefix) === index)
               .sort((a, b) => b.length - a.length);
             const prefix = prefixes.find((value) => next.startsWith(value));
@@ -237,6 +296,45 @@ export default function Palette() {
                     ? command.view(next.slice(prefix.length).trimStart(), context)
                     : null,
                 );
+                return;
+              }
+              const addon = addons.find((entry) =>
+                entry.commands.some((entryCommand) =>
+                  entryCommand.prefix === prefix,
+                ),
+              );
+              if (addon) {
+                const addonCommand = addon.commands.find(
+                  (entryCommand) => entryCommand.prefix === prefix,
+                );
+                const input = next.slice(prefix.length).trimStart();
+                setQuery(input);
+                setSelected(0);
+                if (addon.screen || addonCommand?.screen) {
+                  void host.addons.readScreen(
+                    addon.id,
+                    addonCommand?.screen ?? addon.screen,
+                  ).then((html) => {
+                    if (html) {
+                      setActiveView(
+                        <iframe
+                          title={addon.name}
+                          className="addon-screen"
+                          sandbox=""
+                          srcDoc={html}
+                        />,
+                      );
+                    }
+                  });
+                }
+                if (addonCommand && addonCommand.id) {
+                  void host.addons.execute(
+                    addon.id,
+                    addonCommand.id,
+                    addonCommand.id,
+                    input,
+                  );
+                }
                 return;
               }
             }

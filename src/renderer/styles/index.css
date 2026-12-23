@@ -425,6 +425,12 @@ body {
   font-size: 12px;
 }
 
+.addon-actions {
+  display: flex;
+  gap: 8px;
+  margin: 6px 8px 10px;
+}
+
 .about-card {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto;
