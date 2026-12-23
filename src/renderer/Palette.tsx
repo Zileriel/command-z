@@ -164,6 +164,14 @@ export default function Palette() {
     );
   }
 
+  const closeView = () => {
+    setActiveView(null);
+    setActiveCommand(null);
+    setActiveAddonIcon(undefined);
+    setActiveAddonName(undefined);
+    setQuery("");
+  };
+
   useEffect(() => {
     const stops = extensions.map((extension) =>
       extension.subscribe?.(host, () => setVersion((value) => value + 1)),
@@ -177,16 +185,7 @@ export default function Palette() {
         const values = await host.settings.getAll();
         setSelected(0);
         if (values.returnHome === "Home") {
-          setActiveView(null);
-          setActiveCommand(null);
-          setActiveAddonIcon(undefined);
-          setActiveAddonName(undefined);
-          setActiveAddonIcon(undefined);
-          setActiveAddonName(undefined);
-          setActiveAddonName(undefined);
-          setActiveAddonName(undefined);
-          setActiveAddonName(undefined);
-          setQuery("");
+          closeView();
         } else if (values.returnHome === "Last search" && activeCommand) {
           setQuery(query);
         } else if (!values.keepSearchText) {
@@ -285,10 +284,7 @@ export default function Palette() {
               className="search-back"
               aria-label="Back"
               onClick={() => {
-                setActiveView(null);
-                setActiveCommand(null);
-                setActiveAddonIcon(undefined);
-                setQuery("");
+                closeView();
                 inputRef.current?.focus();
               }}
             >
@@ -312,9 +308,7 @@ export default function Palette() {
           autoFocus
           value={query}
           placeholder={
-            activeAddonName ??
-            effectiveCommand?.name ??
-            "Search commands..."
+            activeAddonName ?? effectiveCommand?.name ?? "Search commands..."
           }
           onKeyDown={onKeyDown}
           onChange={(event) => {
@@ -373,43 +367,32 @@ export default function Palette() {
                 );
                 return;
               }
-              const addon = addons.find((entry) =>
-                entry.commands.some(
-                  (entryCommand) => entryCommand.prefix === prefix,
-                ),
+              const addon = addons.find(
+                (entry) =>
+                  entry.enabled &&
+                  entry.commands.some((c) => c.prefix === prefix),
               );
               if (addon) {
-                const addonCommand = addon.commands.find(
-                  (entryCommand) => entryCommand.prefix === prefix,
-                );
-                const input = next.slice(prefix.length).trimStart();
-                setQuery(input);
+                const name =
+                  addon.commands.find((c) => c.prefix === prefix)?.name ??
+                  addon.name;
+                setQuery(next.slice(prefix.length).trimStart());
                 setSelected(0);
-                  void host.addons
-                    .readView(addon.id, "view.tsx")
-                    .then((source) => {
-                      if (source) {
-                        setActiveAddonIcon(addon.icon);
-                        setActiveAddonName(addonCommand?.name ?? addon.name);
-                        setActiveView(
-                          <AddonViewHost
-                            addonId={addon.id}
-                            addonName={addonCommand?.name ?? addon.name}
-                            source={source}
-                            context={context}
-                          />,
-                        );
-                      }
-                    });
-                }
-                if (addonCommand && addonCommand.id) {
-                  void host.addons.execute(
-                    addon.id,
-                    addonCommand.id,
-                    addonCommand.id,
-                    input,
-                  );
-                }
+                void host.addons
+                  .readView(addon.id, "view.tsx")
+                  .then((source) => {
+                    if (!source) return;
+                    setActiveAddonIcon(addon.icon);
+                    setActiveAddonName(name);
+                    setActiveView(
+                      <AddonViewHost
+                        addonId={addon.id}
+                        addonName={name}
+                        source={source}
+                        context={context}
+                      />,
+                    );
+                  });
                 return;
               }
             }
