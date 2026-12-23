@@ -23,6 +23,13 @@ export default function Palette() {
     })),
   );
 
+  useEffect(() => {
+    const stops = extensions.map((e) =>
+      e.subscribe?.(window.electronAPI, () => setVersion((v) => v + 1)),
+    );
+    return () => stops.forEach((stop) => stop?.());
+  }, []);
+
   useEffect(
     () =>
       window.electronAPI.onShown(() => {

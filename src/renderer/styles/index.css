@@ -46,6 +46,8 @@ li.selected {
 }
 li span {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 small {
   opacity: 0.6;

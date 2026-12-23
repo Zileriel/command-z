@@ -26,7 +26,8 @@
 ## Phase 3: system integration
 
 - [ ] App/process discovery, launch, terminate (Windows, Linux, macOS)
-- [ ] Shell execution, environment, output, cancellation
+- [ ] Shell execution, output, cancellation (written; runner tested on Linux only)
+- [ ] Working directory selection, shell name display, interactive input
 - [ ] Opening URLs and web search
 
 ## Phase 4: addons and settings

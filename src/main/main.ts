@@ -10,6 +10,7 @@ import {
   Tray,
 } from "electron";
 import path from "node:path";
+import { createShellRunner } from "./shell.ts";
 
 let window: BrowserWindow;
 let tray: Tray;
@@ -62,6 +63,14 @@ function show(): void {
 
 const toggle = () => (window.isVisible() ? window.hide() : show());
 
+const runner = createShellRunner((job) => {
+  if (!window.isDestroyed()) window.webContents.send("shell-update", job);
+});
+ipcMain.handle("shell-start", (_event, command: string) =>
+  runner.start(command),
+);
+ipcMain.handle("shell-stop", () => runner.stop());
+
 ipcMain.handle("hide", () => window.hide());
 
 ipcMain.handle("copy", (_event, text: string) => clipboard.writeText(text));
@@ -80,6 +89,7 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true;
   });
   app.on("will-quit", () => globalShortcut.unregisterAll());
+  app.on("will-quit", () => runner.stop());
 
   void app.whenReady().then(async () => {
     app.dock?.hide();
