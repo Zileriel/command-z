@@ -7,10 +7,24 @@ export interface ShellJob {
   code: number | null;
 }
 
+export interface AppInfo {
+  id: string;
+  name: string;
+  icon?: string;
+  running: boolean;
+  terminable: boolean;
+}
+
 export interface Host {
   copy: (text: string) => Promise<void>;
   openUrl: (url: string) => Promise<void>;
   hide: () => Promise<void>;
+  apps: {
+    refresh: () => Promise<void>;
+    launch: (id: string) => Promise<void>;
+    terminate: (id: string) => Promise<void>;
+    onUpdate: (listener: (apps: AppInfo[]) => void) => () => void;
+  };
   shell: {
     start: (command: string) => Promise<void>;
     stop: () => Promise<void>;
@@ -26,6 +40,7 @@ export interface Item {
   title: string;
   subtitle?: string;
   icon?: IconType;
+  image?: string;
   run?: () => void | Promise<void>;
 }
 export interface Command {

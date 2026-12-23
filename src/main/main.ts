@@ -11,6 +11,7 @@ import {
 } from "electron";
 import path from "node:path";
 import { createShellRunner } from "./shell.ts";
+import { createAppManager } from "./apps/index.ts";
 
 let window: BrowserWindow;
 let tray: Tray;
@@ -59,6 +60,7 @@ function show(): void {
   window.show();
   window.focus();
   window.webContents.send("shown");
+  void publishApps();
 }
 
 const toggle = () => (window.isVisible() ? window.hide() : show());
@@ -70,6 +72,17 @@ ipcMain.handle("shell-start", (_event, command: string) =>
   runner.start(command),
 );
 ipcMain.handle("shell-stop", () => runner.stop());
+
+const apps = createAppManager();
+
+async function publishApps(): Promise<void> {
+  const list = await apps.list();
+  if (!window.isDestroyed()) window.webContents.send("apps-update", list);
+}
+
+ipcMain.handle("apps-refresh", () => publishApps());
+ipcMain.handle("app-launch", (_event, id: string) => apps.launch(id));
+ipcMain.handle("app-terminate", (_event, id: string) => apps.terminate(id));
 
 ipcMain.handle("hide", () => window.hide());
 

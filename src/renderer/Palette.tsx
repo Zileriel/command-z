@@ -64,7 +64,7 @@ export default function Palette() {
         }}
       />
       <ul>
-        {items.map(({ key, icon: Icon, title, subtitle, run }, i) => (
+        {items.map(({ key, icon: Icon, image, title, subtitle, run }, i) => (
           <li
             key={key}
             className={i === selected ? "selected" : ""}
@@ -76,7 +76,11 @@ export default function Palette() {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => void run?.()}
           >
-            {Icon && <Icon />}
+            {image ? (
+              <img src={image} alt="" width={20} height={20} />
+            ) : (
+              Icon && <Icon />
+            )}
             <span>{title}</span>
             <small>{subtitle}</small>
           </li>

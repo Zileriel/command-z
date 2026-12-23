@@ -25,7 +25,9 @@
 
 ## Phase 3: system integration
 
-- [ ] App/process discovery, launch, terminate (Windows, Linux, macOS)
+- [ ] App discovery, launch, terminate (written, not yet run on any OS)
+- [ ] Search running processes that have no installed app entry
+- [ ] Linux app icons; Windows Store apps
 - [ ] Shell execution, output, cancellation (written; runner tested on Linux only)
 - [ ] Working directory selection, shell name display, interactive input
 - [ ] Opening URLs and web search

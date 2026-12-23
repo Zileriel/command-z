@@ -1,7 +1,19 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { ShellJob } from "../sdk/index.ts";
+import type { ShellJob, AppInfo } from "../sdk/index.ts";
 
 contextBridge.exposeInMainWorld("electronAPI", {
+  apps: {
+    refresh: () => ipcRenderer.invoke("apps-refresh"),
+    launch: (id: string) => ipcRenderer.invoke("app-launch", id),
+    terminate: (id: string) => ipcRenderer.invoke("app-terminate", id),
+    onUpdate: (listener: (apps: AppInfo[]) => void) => {
+      const handler = (_event: unknown, apps: AppInfo[]) => listener(apps);
+      ipcRenderer.on("apps-update", handler);
+      return () => {
+        ipcRenderer.removeListener("apps-update", handler);
+      };
+    },
+  },
   shell: {
     start: (command: string) => ipcRenderer.invoke("shell-start", command),
     stop: () => ipcRenderer.invoke("shell-stop"),
