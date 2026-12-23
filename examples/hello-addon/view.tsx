@@ -1,5 +1,5 @@
 import React from "react";
-import type { AddonViewProps } from "command-z-addon";
+import type { AddonViewProps } from "../../addon-sdk";
 
 export default function HelloAddonView({ addonName }: AddonViewProps) {
   return (
