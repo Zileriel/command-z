@@ -289,10 +289,7 @@ export default function Palette() {
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Escape") {
       if (inlineView || activeView) {
-        setActiveView(null);
-        setActiveCommand(null);
-        setActiveAddonIcon(undefined);
-        setQuery("");
+        closeView();
       } else {
         void host.hide();
       }

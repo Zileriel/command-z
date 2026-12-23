@@ -7,37 +7,25 @@ import {
   type UnitCategory,
 } from "./conversions";
 
-const field = {
-  boxSizing: "border-box" as const,
-  width: "100%",
-  height: "38px",
-  border: "1px solid #ffffff18",
-  borderRadius: "8px",
-  background: "#17181d",
-  color: "inherit",
-  outline: "none",
-  padding: "0 10px",
-};
-
 export default function UnitConverterView() {
   const [value, setValue] = useState("1");
   const [category, setCategory] = useState<UnitCategory>("Length");
   const [fromId, setFromId] = useState("km");
   const [toId, setToId] = useState("mi");
+  const [copied, setCopied] = useState(false);
 
   const units = unitCategories[category];
   const fromUnit = units.find((unit) => unit.id === fromId) ?? units[0];
   const toUnit = units.find((unit) => unit.id === toId) ?? units[1] ?? units[0];
 
+  const numericValue = Number(value);
+  const valid = value.trim() !== "" && Number.isFinite(numericValue);
+
   const result = useMemo(() => {
-    if (!value.trim()) return "";
-
-    const number = Number(value);
-    if (!Number.isFinite(number)) return "";
-
-    const converted = convertValue(number, category, fromId, toId);
+    if (!valid) return "";
+    const converted = convertValue(numericValue, category, fromId, toId);
     return converted === null ? "" : formatUnitValue(converted);
-  }, [value, category, fromId, toId]);
+  }, [numericValue, valid, category, fromId, toId]);
 
   const formula = getConversionFormula(category, fromId, toId);
 
@@ -48,103 +36,151 @@ export default function UnitConverterView() {
     setToId(nextUnits[1]?.id ?? nextUnits[0].id);
   };
 
+  const swap = () => {
+    setFromId(toId);
+    setToId(fromId);
+  };
+
+  const copyResult = async () => {
+    if (!result) return;
+    await navigator.clipboard.writeText(result);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
   return (
-    <div style={{ padding: "16px" }}>
-      <div style={{ marginBottom: "12px" }}>
-        <select
-          style={field}
-          value={category}
-          onChange={(event) =>
-            changeCategory(event.target.value as UnitCategory)
-          }
-        >
-          {Object.keys(unitCategories).map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
+    <div className="addon-tool">
+      <div className="tool-heading">
+        <div>
+          <h2>Unit converter</h2>
+          <p>Convert measurements between units instantly.</p>
+        </div>
       </div>
+
+      <label className="tool-label" htmlFor="unit-category">
+        CATEGORY
+      </label>
+      <select
+        id="unit-category"
+        className="tool-select"
+        value={category}
+        onChange={(event) => changeCategory(event.target.value as UnitCategory)}
+      >
+        {Object.keys(unitCategories).map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "1fr 28px 1fr",
+          gridTemplateColumns: "minmax(0, 1fr) 36px minmax(0, 1fr)",
           alignItems: "end",
-          gap: "10px",
+          gap: 10,
+          marginTop: 14,
         }}
       >
         <div>
+          <label className="tool-label" htmlFor="unit-value">
+            FROM
+          </label>
           <input
-            style={{
-              ...field,
-              height: "72px",
-              fontSize: "28px",
-              textAlign: "center",
-            }}
-            value={value}
+            id="unit-value"
+            className="tool-input"
+            style={{ height: 58, fontSize: 22, fontWeight: 650 }}
+            type="text"
             inputMode="decimal"
+            value={value}
             onChange={(event) => setValue(event.target.value)}
+            placeholder="Enter a value"
           />
           <select
-            style={{ ...field, marginTop: "8px" }}
+            className="tool-select"
+            style={{ marginTop: 7 }}
             value={fromId}
             onChange={(event) => setFromId(event.target.value)}
           >
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
-                {unit.name}
+                {unit.name} ({unit.symbol})
               </option>
             ))}
           </select>
         </div>
-        <div
-          style={{
-            height: "72px",
-            display: "grid",
-            placeItems: "center",
-            color: "#adb3bf",
-          }}
+
+        <button
+          className="tool-button"
+          style={{ width: 36, height: 36, padding: 0, marginBottom: 2 }}
+          onClick={swap}
+          title="Swap units"
+          aria-label="Swap units"
         >
-          →
-        </div>
+          ⇄
+        </button>
+
         <div>
-          <div
+          <label className="tool-label" htmlFor="unit-result">
+            TO
+          </label>
+          <button
+            id="unit-result"
+            className="tool-input"
             style={{
-              ...field,
-              height: "72px",
-              fontSize: "28px",
-              display: "grid",
-              placeItems: "center",
+              display: "flex",
+              height: 58,
+              alignItems: "center",
+              justifyContent: "flex-start",
+              overflow: "hidden",
+              borderColor: "#8297ff50",
+              background: "#8297ff0c",
+              fontSize: 22,
+              fontWeight: 700,
+              padding: "0 10px",
+              textAlign: "left",
+              cursor: "pointer",
             }}
+            onClick={copyResult}
+            title="Copy result"
           >
-            {result}
-          </div>
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+              {valid ? result || "—" : "Invalid value"}
+            </span>
+          </button>
           <select
-            style={{ ...field, marginTop: "8px" }}
+            className="tool-select"
+            style={{ marginTop: 7 }}
             value={toId}
             onChange={(event) => setToId(event.target.value)}
           >
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
-                {unit.name}
+                {unit.name} ({unit.symbol})
               </option>
             ))}
           </select>
         </div>
       </div>
-      <div style={{ marginTop: "14px", color: "#adb3bf", fontSize: "12px" }}>
-        <span
-          style={{
-            color: "#facc15",
-            background: "#facc1520",
-            borderRadius: "4px",
-            padding: "3px 6px",
-            marginRight: "8px",
-          }}
-        >
-          Formula
+
+      <div className="tool-status">
+        <span>{copied ? "Copied result" : "Click the result to copy it"}</span>
+        <span>
+          {fromUnit.symbol} → {toUnit.symbol}
         </span>
-        {formula}
+      </div>
+
+      <div
+        style={{
+          marginTop: 12,
+          border: "1px solid #ffffff12",
+          borderRadius: 8,
+          background: "#ffffff05",
+          padding: "10px 12px",
+        }}
+      >
+        <div className="tool-label">CONVERSION REFERENCE</div>
+        <div style={{ fontSize: 12, color: "#d9deeb" }}>{formula}</div>
       </div>
     </div>
   );

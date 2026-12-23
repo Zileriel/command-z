@@ -1,4 +1,128 @@
-import React,{useState}from"react";
-export default function DiffCheckerView(){const[a,setA]=useState("");const[b,setB]=useState("");const lines=Math.max(a.split("\n").length,b.split("\n").length);return <div style={{padding:"16px"}}>
-<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}}>{[["Original",a,setA],["Changed",b,setB]].map(([label,value,setter])=>{const update=setter as React.Dispatch<React.SetStateAction<string>>;return <div key={String(label)}><div style={{fontSize:"12px",color:"#adb3bf",marginBottom:"6px"}}>{label}</div><textarea style={{boxSizing:"border-box",width:"100%",height:"220px",resize:"vertical",border:"1px solid #ffffff18",borderRadius:"8px",background:"#17181d",color:"inherit",padding:"10px"}} value={String(value)} onChange={(event)=>update(event.target.value)} /></div>})}</div>
-<div style={{marginTop:"10px",color:"#adb3bf",fontSize:"12px"}}>{lines} line(s)</div></div>}
+import React, { useMemo, useState } from "react";
+import { diffLines } from "diff";
+
+const initialOriginal = `function greet(name) {
+  return "Hello " + name;
+}
+
+greet("World");`;
+
+const initialChanged = `function greet(name) {
+  return \`Hello, \${name}!\`;
+}
+
+greet("World");`;
+
+export default function DiffCheckerView() {
+  const [original, setOriginal] = useState(initialOriginal);
+  const [changed, setChanged] = useState(initialChanged);
+
+  const rows = useMemo(() => {
+    let oldLine = 1;
+    let newLine = 1;
+
+    return diffLines(original, changed).flatMap((part) => {
+      const lines = part.value.split("\n");
+      if (lines.at(-1) === "") lines.pop();
+
+      return lines.map((text) => {
+        if (part.added) {
+          return {
+            type: "added",
+            oldLine: "",
+            newLine: newLine++,
+            text,
+          };
+        }
+
+        if (part.removed) {
+          return {
+            type: "removed",
+            oldLine: oldLine++,
+            newLine: "",
+            text,
+          };
+        }
+
+        return {
+          type: "context",
+          oldLine: oldLine++,
+          newLine: newLine++,
+          text,
+        };
+      });
+    });
+  }, [original, changed]);
+
+  const additions = rows.filter((row) => row.type === "added").length;
+  const deletions = rows.filter((row) => row.type === "removed").length;
+
+  return (
+    <div className="addon-tool">
+      <div className="tool-heading">
+        <div>
+          <h2>Compare text</h2>
+          <p>Changes are highlighted as you type.</p>
+        </div>
+        <button
+          className="tool-button"
+          onClick={() => {
+            setOriginal("");
+            setChanged("");
+          }}
+        >
+          Clear
+        </button>
+      </div>
+
+      <div className="tool-split" style={{ minHeight: 116 }}>
+        <div className="tool-pane">
+          <div className="tool-pane-header">Original</div>
+          <textarea
+            className="tool-editor diff-input"
+            style={{ height: 116 }}
+            spellCheck={false}
+            value={original}
+            onChange={(event) => setOriginal(event.target.value)}
+            placeholder="Paste original text..."
+          />
+        </div>
+
+        <div className="tool-pane">
+          <div className="tool-pane-header">Modified</div>
+          <textarea
+            className="tool-editor diff-input"
+            style={{ height: 116 }}
+            spellCheck={false}
+            value={changed}
+            onChange={(event) => setChanged(event.target.value)}
+            placeholder="Paste modified text..."
+          />
+        </div>
+      </div>
+
+      <div className="tool-status">
+        <span>
+          <span style={{ color: "#8ed9a8" }}>+{additions} additions</span>
+          {" · "}
+          <span style={{ color: "#ff9ca5" }}>−{deletions} deletions</span>
+        </span>
+        <span>{rows.length} lines</span>
+      </div>
+
+      <div className="diff-output" style={{ marginTop: 8 }}>
+        {rows.length ? (
+          rows.map((row, index) => (
+            <div className={`diff-line ${row.type}`} key={index}>
+              <span className="diff-number">{row.oldLine}</span>
+              <span className="diff-number">{row.newLine}</span>
+              <span className="diff-content">{row.text || " "}</span>
+            </div>
+          ))
+        ) : (
+          <div className="empty-state">No differences to display.</div>
+        )}
+      </div>
+    </div>
+  );
+}
