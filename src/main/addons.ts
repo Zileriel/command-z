@@ -1,7 +1,7 @@
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { app, utilityProcess } from "electron";
-import { transform } from "esbuild";
+import { build } from "esbuild";
 import type { AddonInfo, AddonResult } from "../sdk/index.ts";
 import { addonCatalog } from "./addon-catalog.ts";
 
@@ -10,7 +10,6 @@ interface Manifest {
   name: string;
   version: string;
   entry?: string;
-  screen?: string;
   view?: string;
   icon?: string;
   description?: string;
@@ -25,15 +24,75 @@ interface Manifest {
     priority?: number;
     category?: string;
     match?: string;
-    screen?: string;
+    view?: string;
   }[];
 }
 
 export function createAddonManager(directory: string) {
   const root = path.join(directory, "addons");
   const processes = new Map<string, ReturnType<typeof utilityProcess.fork>>();
+  const readyProcesses = new Map<string, Promise<void>>();
   const pending = new Map<string, (value: unknown) => void>();
   let ensureBuiltinsPromise: Promise<void> | undefined;
+
+  const startProcess = (
+    id: string,
+    dir: string,
+    entry: string,
+  ): Promise<void> => {
+    const existing = processes.get(id);
+    if (existing) {
+      return readyProcesses.get(id) ?? Promise.resolve();
+    }
+
+    let resolveReady!: () => void;
+    const readyPromise = new Promise<void>((resolve) => {
+      resolveReady = resolve;
+    });
+
+    readyProcesses.set(id, readyPromise);
+
+    const child = utilityProcess.fork(path.join(dir, entry), [], {
+      cwd: dir,
+      stdio: "ignore",
+    });
+
+    const readyTimeout = setTimeout(resolveReady, 1500);
+
+    child.on(
+      "message",
+      (message: {
+        type?: string;
+        requestId?: string;
+        results?: unknown[];
+        result?: unknown;
+      }) => {
+        if (message.type === "addon-ready") {
+          clearTimeout(readyTimeout);
+          resolveReady();
+          return;
+        }
+
+        if (message.requestId && pending.has(message.requestId)) {
+          pending.get(message.requestId)?.(message.results ?? message.result);
+          pending.delete(message.requestId);
+        }
+      },
+    );
+
+    child.once("exit", () => {
+      clearTimeout(readyTimeout);
+      resolveReady();
+
+      if (processes.get(id) === child) processes.delete(id);
+      if (readyProcesses.get(id) === readyPromise) {
+        readyProcesses.delete(id);
+      }
+    });
+
+    processes.set(id, child);
+    return readyPromise;
+  };
 
   const iconFor = async (dir: string, icon?: string) => {
     if (!icon) return undefined;
@@ -139,7 +198,6 @@ export function createAddonManager(directory: string) {
         enabled: manifest.enabled === true,
         directory: dir,
         commands: manifest.commands ?? [],
-        screen: manifest.screen,
         view: manifest.view,
         icon: await iconFor(dir, manifest.icon),
         category: manifest.category,
@@ -147,28 +205,7 @@ export function createAddonManager(directory: string) {
         builtin: manifest.builtin,
       });
       if (manifest.enabled && manifest.entry && !processes.has(manifest.id)) {
-        const process = utilityProcess.fork(
-          path.join(dir, manifest.entry),
-          [],
-          { cwd: dir, stdio: "ignore" },
-        );
-        process.on(
-          "message",
-          (message: {
-            requestId?: string;
-            results?: unknown[];
-            result?: unknown;
-          }) => {
-            if (message.requestId && pending.has(message.requestId)) {
-              pending.get(message.requestId)?.(
-                (message as { results?: unknown[] }).results ?? message.result,
-              );
-              pending.delete(message.requestId);
-            }
-          },
-        );
-        process.once("exit", () => processes.delete(manifest.id));
-        processes.set(manifest.id, process);
+        void startProcess(manifest.id, dir, manifest.entry);
       }
     }
     return addons.sort((a, b) => a.name.localeCompare(b.name));
@@ -206,37 +243,21 @@ export function createAddonManager(directory: string) {
       "utf8",
     );
     if (!enabled) {
-      processes.get(id)?.kill();
+      const child = processes.get(id);
       processes.delete(id);
+      readyProcesses.delete(id);
+      child?.kill();
     } else if (manifest.entry) {
-      const process = utilityProcess.fork(path.join(dir, manifest.entry), [], {
-        cwd: dir,
-        stdio: "ignore",
-      });
-      process.once("exit", () => processes.delete(id));
-      processes.set(id, process);
+      await startProcess(id, dir, manifest.entry);
     }
   };
 
   const remove = async (id: string) => {
-    processes.get(id)?.kill();
+    const child = processes.get(id);
     processes.delete(id);
+    readyProcesses.delete(id);
+    child?.kill();
     await rm(path.join(root, id), { recursive: true, force: true });
-  };
-
-  const readScreen = async (id: string, screen?: string) => {
-    const dir = path.join(root, id);
-    const manifest = await readManifest(dir);
-    if (!manifest?.enabled) return null;
-    const file = screen ?? manifest.screen;
-    if (!file) return null;
-    const html = await readFile(path.join(dir, file), "utf8").catch(() => null);
-    if (!html) return null;
-    const normalized = html.replace(
-      "</head>",
-      `<style>html,body{margin:0!important;width:100%!important;height:100%!important;background:transparent!important;overflow:hidden!important;color-scheme:dark!important}*{scrollbar-width:thin!important;scrollbar-color:#ffffff38 transparent!important}*::-webkit-scrollbar{width:8px!important;height:8px!important}*::-webkit-scrollbar-thumb{border:2px solid transparent!important;border-radius:999px!important;background:#ffffff38!important;background-clip:padding-box!important}</style></head>`,
-    );
-    return normalized;
   };
 
   const readView = async (id: string, view?: string) => {
@@ -250,15 +271,24 @@ export function createAddonManager(directory: string) {
     );
     if (!source) return null;
     try {
-      const compiled = await transform(source, {
-        loader: "tsx",
+      const compiled = await build({
+        absWorkingDir: dir,
+        entryPoints: [path.join(dir, file)],
+        bundle: true,
         format: "cjs",
+        platform: "browser",
+        write: false,
         jsx: "transform",
         jsxFactory: "React.createElement",
         jsxFragment: "React.Fragment",
         target: "es2022",
+        external: ["react"],
+        nodePaths: [
+          path.join(dir, "node_modules"),
+          path.resolve(__dirname, "../../node_modules"),
+        ],
       });
-      return compiled.code;
+      return compiled.outputFiles[0]?.text ?? null;
     } catch {
       return null;
     }
@@ -270,6 +300,8 @@ export function createAddonManager(directory: string) {
       const manifest = await readManifest(addon.directory);
       if (!manifest) continue;
       for (const command of manifest.commands ?? []) {
+        if (manifest.entry) continue;
+
         const prefix = command.prefix?.trim();
         const text = input.trim();
         if (text && prefix && !text.startsWith(prefix)) continue;
@@ -291,13 +323,16 @@ export function createAddonManager(directory: string) {
           subtitle: command.description ?? addon.name,
           priority: command.priority ?? 82,
           prefix,
-          view: command.screen ?? manifest.screen,
+          view: command.view ?? manifest.view,
           canRun: false,
           image: addon.icon,
         });
       }
       const process = processes.get(addon.id);
       if (process) {
+        await readyProcesses.get(addon.id);
+        if (processes.get(addon.id) !== process) continue;
+
         const requestId = `${addon.id}:${Date.now()}:${Math.random()}`;
         const dynamic = await new Promise<unknown[]>((resolveRequest) => {
           pending.set(requestId, (value) => resolveRequest(value as unknown[]));
@@ -314,8 +349,13 @@ export function createAddonManager(directory: string) {
             title?: string;
             subtitle?: string;
             image?: string;
-            screen?: string;
+            view?: string;
+            priority?: number;
+            prefix?: string;
           };
+          const command = manifest.commands?.find(
+            (entry) => entry.id === value.commandId,
+          );
           results.push({
             addonId: addon.id,
             commandId: value.commandId ?? "addon",
@@ -323,8 +363,9 @@ export function createAddonManager(directory: string) {
             title: value.title ?? addon.name,
             subtitle: value.subtitle ?? addon.description,
             image: value.image ?? addon.icon,
-            view: value.screen,
-            priority: 82,
+            view: value.view ?? command?.view ?? manifest.view,
+            priority: value.priority ?? command?.priority ?? 82,
+            prefix: value.prefix ?? command?.prefix,
             canRun: true,
           });
         }
@@ -343,6 +384,10 @@ export function createAddonManager(directory: string) {
   ) => {
     const process = processes.get(addonId);
     if (!process) return undefined;
+
+    await readyProcesses.get(addonId);
+    if (processes.get(addonId) !== process) return undefined;
+
     const requestId = `${addonId}:${Date.now()}:${Math.random()}`;
     return new Promise<unknown>((resolveRequest) => {
       pending.set(requestId, (value) => resolveRequest(value));
@@ -393,7 +438,6 @@ export function createAddonManager(directory: string) {
     install,
     setEnabled,
     remove,
-    readScreen,
     readView,
     resolve,
     execute,

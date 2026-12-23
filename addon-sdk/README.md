@@ -1,6 +1,13 @@
 # Command-Z addon SDK
 
-Create an addon folder containing `addon.json`, an entry script, and any HTML screens.
+Create an addon folder containing:
+
+- `addon.json` — addon metadata and commands.
+- `index.js` — command registration and execution.
+- `view.tsx` — an optional React component rendered inside Command-Z.
+
+Addon views are ordinary React components. Export the component as the
+default export of the file referenced by `view`.
 
 ```json
 {
@@ -8,7 +15,7 @@ Create an addon folder containing `addon.json`, an entry script, and any HTML sc
   "name": "Hello",
   "version": "1.0.0",
   "entry": "index.js",
-  "screen": "screen.html",
+  "view": "view.tsx",
   "commands": []
 }
 ```
@@ -25,11 +32,30 @@ defineAddon(require("./addon.json"), [
     prefix: "hi!",
     priority: 85,
     match: /hello/i,
+    view: "view.tsx",
     resolve: (input) => [
-      { key: "hello", title: "Say hello", subtitle: input, screen: "screen.html" }
+      { key: "hello", title: "Say hello", subtitle: input, view: "view.tsx" },
     ],
   },
 ]);
 ```
 
-Install the addon folder through Settings. Command-Z copies the SDK package into the installed addon and runs the entry in an isolated utility process.
+Example `view.tsx`:
+
+```tsx
+import React from "react";
+import type { AddonViewProps } from "command-z-addon";
+
+export default function HelloView({ addonName }: AddonViewProps) {
+  return (
+    <div>
+      <h2>Hello from {addonName}</h2>
+      <p>This is a custom React view.</p>
+    </div>
+  );
+}
+```
+
+Views can import React libraries. Install their dependencies in the addon folder; Command-Z bundles them when compiling the view. React itself is provided by the host.
+
+Install the addon folder through Settings. Command-Z runs the addon entry script in an isolated utility process.

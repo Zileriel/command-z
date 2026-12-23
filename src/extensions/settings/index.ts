@@ -13,10 +13,9 @@ export const settings: Extension = {
       name: "Settings",
       priority: 100,
       matchEmpty: true,
-      match: () => false,
+      match: (input) => /^(settings?|preferences)$/i.test(input.trim()),
       hiddenOnHome: true,
-      view: (_input, context) =>
-        createElement(SettingsView, { context }),
+      view: (_input, context) => createElement(SettingsView, { context }),
       results: () => [
         {
           key: "settings",

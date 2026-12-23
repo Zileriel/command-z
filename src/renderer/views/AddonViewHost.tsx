@@ -14,12 +14,18 @@ export function AddonViewHost({
 }) {
   const View = useMemo(() => {
     const module = { exports: {} as { default?: ComponentType<any> } };
+    const addonRequire = (name: string) => {
+      if (name === "react") return React;
+      throw new Error(`Unexpected external addon dependency: ${name}`);
+    };
+
     new Function("React", "exports", "module", "require", source)(
       React,
       module.exports,
       module,
-      (name: string) => (name === "react" ? React : undefined),
+      addonRequire,
     );
+
     return module.exports.default;
   }, [source]);
 

@@ -11,17 +11,29 @@ import {
   Tray,
 } from "electron";
 import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { uIOhook, UiohookKey } from "uiohook-napi";
 import { createShellRunner } from "./shell.ts";
 import { createAppManager } from "./apps/index.ts";
 import { createSettingsStore } from "./settings.ts";
 import { createAddonManager } from "./addons.ts";
 
+const exec = promisify(execFile);
+
 let window: BrowserWindow;
 let tray: Tray | undefined;
 let quitting = false;
+let hookStarted = false;
 const settings = createSettingsStore(app.getPath("userData"));
 const addons = createAddonManager(app.getPath("userData"));
 let capturingShortcut = false;
+
+function saveLastPosition(): void {
+  if (!window || window.isDestroyed()) return;
+  const [x, y] = window.getPosition();
+  settings.set("lastPosition", { x, y });
+}
 
 function createWindow(): void {
   window = new BrowserWindow({
@@ -48,6 +60,7 @@ function createWindow(): void {
   });
 
   window.on("blur", () => window.hide());
+  window.on("hide", saveLastPosition);
   window.on("close", (event) => {
     if (quitting) return;
     event.preventDefault();
@@ -64,24 +77,66 @@ function createWindow(): void {
 
 function show(): void {
   const values = settings.getAll();
-  let display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  if (values.openMonitor === "Primary monitor")
-    display = screen.getPrimaryDisplay();
-  if (
-    values.openMonitor === "Monitor with focused window" &&
-    BrowserWindow.getFocusedWindow()
-  ) {
-    display = screen.getDisplayMatching(
-      BrowserWindow.getFocusedWindow()!.getBounds(),
-    );
-  }
-  if (values.openMonitor !== "Don't move") {
-    const { workArea } = display;
-    const vertical = Number(values.verticalPosition) || 20;
-    window.setPosition(
-      Math.round(workArea.x + (workArea.width - 720) / 2),
-      Math.round(workArea.y + (workArea.height * vertical) / 100),
-    );
+
+  if (values.openMonitor === "Last position") {
+    const saved = values.lastPosition as { x?: number; y?: number } | null;
+
+    if (
+      saved &&
+      typeof saved.x === "number" &&
+      typeof saved.y === "number" &&
+      Number.isFinite(saved.x) &&
+      Number.isFinite(saved.y)
+    ) {
+      const rect = {
+        x: saved.x!,
+        y: saved.y!,
+        width: 720,
+        height: 420,
+      };
+      const { workArea } = screen.getDisplayMatching(rect);
+
+      window.setPosition(
+        Math.max(
+          workArea.x,
+          Math.min(rect.x, workArea.x + workArea.width - 720),
+        ),
+        Math.max(
+          workArea.y,
+          Math.min(rect.y, workArea.y + workArea.height - 420),
+        ),
+      );
+    } else {
+      const display = screen.getDisplayNearestPoint(
+        screen.getCursorScreenPoint(),
+      );
+      const { workArea } = display;
+      const vertical = Number(values.verticalPosition) || 20;
+      window.setPosition(
+        Math.round(workArea.x + (workArea.width - 720) / 2),
+        Math.round(workArea.y + (workArea.height * vertical) / 100),
+      );
+    }
+  } else {
+    let display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    if (values.openMonitor === "Primary monitor")
+      display = screen.getPrimaryDisplay();
+    if (
+      values.openMonitor === "Monitor with focused window" &&
+      BrowserWindow.getFocusedWindow()
+    ) {
+      display = screen.getDisplayMatching(
+        BrowserWindow.getFocusedWindow()!.getBounds(),
+      );
+    }
+    if (values.openMonitor !== "Don't move") {
+      const { workArea } = display;
+      const vertical = Number(values.verticalPosition) || 20;
+      window.setPosition(
+        Math.round(workArea.x + (workArea.width - 720) / 2),
+        Math.round(workArea.y + (workArea.height * vertical) / 100),
+      );
+    }
   }
   window.show();
   window.focus();
@@ -89,7 +144,190 @@ function show(): void {
   void publishApps();
 }
 
-const toggle = () => (window.isVisible() ? window.hide() : show());
+async function isForegroundWindowFullscreen(): Promise<boolean> {
+  try {
+    let stdout: string;
+
+    if (process.platform === "win32") {
+      const script = `
+$source = @'
+using System;
+using System.Runtime.InteropServices;
+public struct CommandZRect {
+  public int Left;
+  public int Top;
+  public int Right;
+  public int Bottom;
+}
+[StructLayout(LayoutKind.Sequential)]
+public struct CommandZMonitorInfo {
+  public int cbSize;
+  public CommandZRect rcMonitor;
+  public CommandZRect rcWork;
+  public int dwFlags;
+}
+public static class CommandZNative {
+  [DllImport("user32.dll")]
+  public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")]
+  public static extern bool GetWindowRect(IntPtr hWnd, out CommandZRect rect);
+  [DllImport("user32.dll")]
+  public static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+  [DllImport("user32.dll", CharSet = CharSet.Auto)]
+  public static extern bool GetMonitorInfo(IntPtr monitor, ref CommandZMonitorInfo info);
+}
+'@
+Add-Type -TypeDefinition $source
+$hwnd = [CommandZNative]::GetForegroundWindow()
+$rect = New-Object CommandZRect
+$monitor = [CommandZNative]::MonitorFromWindow($hwnd, 2)
+$info = New-Object CommandZMonitorInfo
+$info.cbSize = [Runtime.InteropServices.Marshal]::SizeOf($info)
+if ([CommandZNative]::GetWindowRect($hwnd, [ref]$rect) -and
+    [CommandZNative]::GetMonitorInfo($monitor, [ref]$info)) {
+  "$($rect.Left),$($rect.Top),$($rect.Right - $rect.Left),$($rect.Bottom - $rect.Top)"
+}
+`;
+      ({ stdout } = await exec(
+        "powershell.exe",
+        ["-NoProfile", "-NonInteractive", "-Command", script],
+        { encoding: "utf8", windowsHide: true, timeout: 1200 },
+      ));
+    } else if (process.platform === "darwin") {
+      ({ stdout } = await exec(
+        "osascript",
+        [
+          "-e",
+          'tell application "System Events" to tell (first application process whose frontmost is true) to get {position, size} of front window',
+        ],
+        { encoding: "utf8", timeout: 1200 },
+      ));
+    } else if (process.platform === "linux") {
+      ({ stdout } = await exec(
+        "xdotool",
+        ["getactivewindow", "getwindowgeometry", "--shell"],
+        { encoding: "utf8", timeout: 1200 },
+      ));
+
+      const get = (key: string) =>
+        Number(stdout.match(new RegExp(`^${key}=(-?\\d+)`, "m"))?.[1]);
+      const x = get("X");
+      const y = get("Y");
+      const width = get("WIDTH");
+      const height = get("HEIGHT");
+
+      if (![x, y, width, height].every(Number.isFinite)) return false;
+      return matchesDisplayBounds({ x, y, width, height });
+    } else {
+      return false;
+    }
+
+    const values = stdout.match(/-?\d+/g)?.map(Number);
+    if (!values || values.length < 4) return false;
+
+    return matchesDisplayBounds({
+      x: values[0],
+      y: values[1],
+      width: values[2],
+      height: values[3],
+    });
+  } catch {
+    return false;
+  }
+}
+
+function matchesDisplayBounds(rect: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}): boolean {
+  const bounds = screen.getDisplayMatching(rect).bounds;
+  const tolerance = 3;
+
+  return (
+    Math.abs(rect.x - bounds.x) <= tolerance &&
+    Math.abs(rect.y - bounds.y) <= tolerance &&
+    Math.abs(rect.width - bounds.width) <= tolerance &&
+    Math.abs(rect.height - bounds.height) <= tolerance
+  );
+}
+
+async function toggle(): Promise<void> {
+  if (window.isVisible()) {
+    window.hide();
+    return;
+  }
+
+  if (settings.getAll().ignoreFullscreen) {
+    if (await isForegroundWindowFullscreen()) return;
+  }
+
+  show();
+}
+
+function normalizeHookKey(key: string): string {
+  const aliases: Record<string, string> = {
+    " ": "Space",
+    Spacebar: "Space",
+    Esc: "Escape",
+    Return: "Enter",
+    Super: "Meta",
+    Win: "Meta",
+    Windows: "Meta",
+    Cmd: "Meta",
+    Command: "Meta",
+    Control: "Ctrl",
+    ArrowLeft: "Left",
+    ArrowRight: "Right",
+    ArrowUp: "Up",
+    ArrowDown: "Down",
+  };
+
+  return aliases[key] ?? key;
+}
+
+function matchesActivationShortcut(event: {
+  keycode: number;
+  altKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  metaKey: boolean;
+}): boolean {
+  const parts = String(settings.getAll().activationShortcut).split("+");
+  const key = normalizeHookKey(parts.pop()?.trim() ?? "");
+  const keycode = (UiohookKey as unknown as Record<string, number>)[key];
+
+  if (typeof keycode !== "number" || event.keycode !== keycode) {
+    return false;
+  }
+
+  const modifiers = new Set(parts.map(normalizeHookKey));
+
+  return (
+    event.altKey === modifiers.has("Alt") &&
+    event.ctrlKey === modifiers.has("Ctrl") &&
+    event.shiftKey === modifiers.has("Shift") &&
+    event.metaKey === modifiers.has("Meta")
+  );
+}
+
+function stopLowLevelHook(): void {
+  if (!hookStarted) return;
+
+  try {
+    uIOhook.stop();
+  } catch (error) {
+    console.error("Could not stop the keyboard hook:", error);
+  }
+
+  hookStarted = false;
+}
+
+uIOhook.on("keydown", (event) => {
+  if (!hookStarted || capturingShortcut) return;
+  if (matchesActivationShortcut(event)) void toggle();
+});
 
 const runner = createShellRunner((job) => {
   if (!window.isDestroyed()) window.webContents.send("shell-update", job);
@@ -125,7 +363,22 @@ ipcMain.handle("app-terminate", async (_event, id: string) => {
 ipcMain.handle("hide", () => window.hide());
 const registerActivationShortcut = (): void => {
   globalShortcut.unregisterAll();
-  const shortcut = String(settings.getAll().activationShortcut);
+
+  const values = settings.getAll();
+
+  if (values.lowLevelHook) {
+    try {
+      if (!hookStarted) uIOhook.start();
+      hookStarted = true;
+      return;
+    } catch (error) {
+      console.error("Low-level keyboard hook unavailable:", error);
+    }
+  }
+
+  stopLowLevelHook();
+
+  const shortcut = String(values.activationShortcut);
   if (!globalShortcut.register(shortcut, toggle)) {
     console.error(
       `${shortcut} is unavailable; open the palette from the tray.`,
@@ -135,6 +388,7 @@ const registerActivationShortcut = (): void => {
 ipcMain.handle("shortcut-capture-start", () => {
   capturingShortcut = true;
   globalShortcut.unregisterAll();
+  stopLowLevelHook();
   globalShortcut.register("Alt+Space", () => {
     if (capturingShortcut) {
       window.webContents.send("shortcut-captured", "Alt+Space");
@@ -148,7 +402,7 @@ ipcMain.handle("shortcut-capture-stop", () => {
 ipcMain.handle("settings-get-all", () => settings.getAll());
 ipcMain.handle("settings-set", (_event, key: string, value: unknown) => {
   settings.set(key, value);
-  if (key === "activationShortcut") {
+  if (key === "activationShortcut" || key === "lowLevelHook") {
     capturingShortcut = false;
     registerActivationShortcut();
   }
@@ -190,15 +444,12 @@ ipcMain.handle("addons-install", async () => {
   return installed;
 });
 ipcMain.handle("addons-set-enabled", (_event, id: string, enabled: boolean) =>
-  addons.setEnabled(id, enabled).then(() =>
-    window.webContents.send("addons-changed"),
-  ),
+  addons
+    .setEnabled(id, enabled)
+    .then(() => window.webContents.send("addons-changed")),
 );
 ipcMain.handle("addons-remove", (_event, id: string) =>
   addons.remove(id).then(() => window.webContents.send("addons-changed")),
-);
-ipcMain.handle("addons-read-screen", (_event, id: string, screen?: string) =>
-  addons.readScreen(id, screen),
 );
 ipcMain.handle("addons-read-view", (_event, id: string, view?: string) =>
   addons.readView(id, view),
@@ -243,6 +494,7 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true;
   });
   app.on("will-quit", () => globalShortcut.unregisterAll());
+  app.on("will-quit", stopLowLevelHook);
   app.on("will-quit", () => runner.stop());
 
   void app.whenReady().then(async () => {
@@ -263,11 +515,6 @@ if (!app.requestSingleInstanceLock()) {
         ]),
       );
     }
-    const shortcut = String(settings.getAll().activationShortcut);
-    if (!globalShortcut.register(shortcut, toggle)) {
-      console.error(
-        `${shortcut} is unavailable; open the palette from the tray.`,
-      );
-    }
+    registerActivationShortcut();
   });
 }

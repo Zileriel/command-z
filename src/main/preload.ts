@@ -8,12 +8,15 @@ contextBridge.exposeInMainWorld("electronAPI", {
     setEnabled: (id: string, enabled: boolean) =>
       ipcRenderer.invoke("addons-set-enabled", id, enabled),
     remove: (id: string) => ipcRenderer.invoke("addons-remove", id),
-    readScreen: (id: string, screen?: string) =>
-      ipcRenderer.invoke("addons-read-screen", id, screen),
     readView: (id: string, view?: string) =>
       ipcRenderer.invoke("addons-read-view", id, view),
     resolve: (input: string) => ipcRenderer.invoke("addons-resolve", input),
-    execute: (addonId: string, commandId: string, itemId: string, input: string) =>
+    execute: (
+      addonId: string,
+      commandId: string,
+      itemId: string,
+      input: string,
+    ) =>
       ipcRenderer.invoke("addons-execute", addonId, commandId, itemId, input),
     catalog: () => ipcRenderer.invoke("addons-catalog"),
     createTemplate: () => ipcRenderer.invoke("addons-create-template"),
@@ -49,7 +52,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     },
   },
   shell: {
-    start: (command: string, cwd?: string) => ipcRenderer.invoke("shell-start", command, cwd),
+    start: (command: string, cwd?: string) =>
+      ipcRenderer.invoke("shell-start", command, cwd),
     stop: () => ipcRenderer.invoke("shell-stop"),
     write: (text: string) => ipcRenderer.invoke("shell-write", text),
     onUpdate: (listener: (job: ShellJob) => void) => {

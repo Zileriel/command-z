@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Example Command-Z addon",
   "entry": "index.js",
-  "screen": "screen.html",
+  "view": "view.tsx",
   "commands": [
     {
       "id": "hello",
@@ -14,7 +14,7 @@
       "priority": 85,
       "category": "Addons",
       "match": "hello",
-      "screen": "screen.html"
+      "view": "view.tsx"
     }
   ]
 }

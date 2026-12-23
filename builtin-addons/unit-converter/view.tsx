@@ -1,4 +1,11 @@
 import React, { useMemo, useState } from "react";
+import {
+  convertValue,
+  formatUnitValue,
+  getConversionFormula,
+  unitCategories,
+  type UnitCategory,
+} from "./conversions";
 
 const field = {
   boxSizing: "border-box" as const,
@@ -14,54 +21,130 @@ const field = {
 
 export default function UnitConverterView() {
   const [value, setValue] = useState("1");
-  const [kind, setKind] = useState("km-mi");
+  const [category, setCategory] = useState<UnitCategory>("Length");
+  const [fromId, setFromId] = useState("km");
+  const [toId, setToId] = useState("mi");
+
+  const units = unitCategories[category];
+  const fromUnit = units.find((unit) => unit.id === fromId) ?? units[0];
+  const toUnit = units.find((unit) => unit.id === toId) ?? units[1] ?? units[0];
+
   const result = useMemo(() => {
+    if (!value.trim()) return "";
+
     const number = Number(value);
     if (!Number.isFinite(number)) return "";
-    const converted =
-      kind === "km-mi" ? number * 0.621371 :
-      kind === "mi-km" ? number * 1.609344 :
-      kind === "kg-lb" ? number * 2.204623 :
-      kind === "lb-kg" ? number / 2.204623 :
-      kind === "c-f" ? number * 9 / 5 + 32 :
-      kind === "f-c" ? (number - 32) * 5 / 9 :
-      kind === "l-gal" ? number * 0.264172 :
-      number * 3.785412;
-    return Number(converted.toFixed(6)).toLocaleString();
-  }, [value, kind]);
+
+    const converted = convertValue(number, category, fromId, toId);
+    return converted === null ? "" : formatUnitValue(converted);
+  }, [value, category, fromId, toId]);
+
+  const formula = getConversionFormula(category, fromId, toId);
+
+  const changeCategory = (next: UnitCategory) => {
+    const nextUnits = unitCategories[next];
+    setCategory(next);
+    setFromId(nextUnits[0].id);
+    setToId(nextUnits[1]?.id ?? nextUnits[0].id);
+  };
+
   return (
     <div style={{ padding: "16px" }}>
       <div style={{ marginBottom: "12px" }}>
-        <select style={field} defaultValue="Length">
-          <option>Length</option>
-          <option>Mass</option>
-          <option>Temperature</option>
-          <option>Volume</option>
+        <select
+          style={field}
+          value={category}
+          onChange={(event) =>
+            changeCategory(event.target.value as UnitCategory)
+          }
+        >
+          {Object.keys(unitCategories).map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
         </select>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 28px 1fr", alignItems: "end", gap: "10px" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 28px 1fr",
+          alignItems: "end",
+          gap: "10px",
+        }}
+      >
         <div>
-          <input style={{ ...field, height: "72px", fontSize: "28px", textAlign: "center" }} value={value} inputMode="decimal" onChange={(event) => setValue(event.target.value)} />
-          <div style={{ marginTop: "8px", fontSize: "12px", color: "#adb3bf" }}>Metre</div>
+          <input
+            style={{
+              ...field,
+              height: "72px",
+              fontSize: "28px",
+              textAlign: "center",
+            }}
+            value={value}
+            inputMode="decimal"
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <select
+            style={{ ...field, marginTop: "8px" }}
+            value={fromId}
+            onChange={(event) => setFromId(event.target.value)}
+          >
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name}
+              </option>
+            ))}
+          </select>
         </div>
-        <div style={{ height: "72px", display: "grid", placeItems: "center", color: "#adb3bf" }}>→</div>
+        <div
+          style={{
+            height: "72px",
+            display: "grid",
+            placeItems: "center",
+            color: "#adb3bf",
+          }}
+        >
+          →
+        </div>
         <div>
-          <div style={{ ...field, height: "72px", fontSize: "28px", display: "grid", placeItems: "center" }}>{result}</div>
-          <select style={{ ...field, marginTop: "8px" }} value={kind} onChange={(event) => setKind(event.target.value)}>
-            <option value="km-mi">Kilometres</option>
-            <option value="mi-km">Miles</option>
-            <option value="kg-lb">Pounds</option>
-            <option value="lb-kg">Kilograms</option>
-            <option value="c-f">Fahrenheit</option>
-            <option value="f-c">Celsius</option>
-            <option value="l-gal">US gallons</option>
-            <option value="gal-l">Litres</option>
+          <div
+            style={{
+              ...field,
+              height: "72px",
+              fontSize: "28px",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            {result}
+          </div>
+          <select
+            style={{ ...field, marginTop: "8px" }}
+            value={toId}
+            onChange={(event) => setToId(event.target.value)}
+          >
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name}
+              </option>
+            ))}
           </select>
         </div>
       </div>
       <div style={{ marginTop: "14px", color: "#adb3bf", fontSize: "12px" }}>
-        <span style={{ color: "#facc15", background: "#facc1520", borderRadius: "4px", padding: "3px 6px", marginRight: "8px" }}>Formula</span>
-        multiply the length value by 100
+        <span
+          style={{
+            color: "#facc15",
+            background: "#facc1520",
+            borderRadius: "4px",
+            padding: "3px 6px",
+            marginRight: "8px",
+          }}
+        >
+          Formula
+        </span>
+        {formula}
       </div>
     </div>
   );

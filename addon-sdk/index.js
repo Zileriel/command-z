@@ -1,10 +1,9 @@
 module.exports.defineAddon = (manifest, commands = []) => {
   const parentPort = process.parentPort;
-  if (!parentPort) throw new Error("command-z-addon must run as an addon utility process");
+  if (!parentPort)
+    throw new Error("command-z-addon must run as an addon utility process");
 
-  const commandMap = new Map(
-    commands.map((command) => [command.id, command]),
-  );
+  const commandMap = new Map(commands.map((command) => [command.id, command]));
 
   parentPort.postMessage({
     type: "addon-ready",
@@ -17,12 +16,13 @@ module.exports.defineAddon = (manifest, commands = []) => {
         prefix: command.prefix,
         priority: command.priority,
         category: command.category,
-        match: command.match instanceof RegExp
-          ? command.match.source
-          : typeof command.match === "string"
-            ? command.match
-            : undefined,
-        screen: command.screen,
+        match:
+          command.match instanceof RegExp
+            ? command.match.source
+            : typeof command.match === "string"
+              ? command.match
+              : undefined,
+        view: command.view,
       })),
     },
   });
@@ -33,21 +33,23 @@ module.exports.defineAddon = (manifest, commands = []) => {
       const input = String(message.input ?? "");
       const results = [];
       for (const command of commands) {
-        const matches = command.match instanceof RegExp
-          ? command.match.test(input)
-          : typeof command.match === "function"
-            ? command.match(input)
-            : typeof command.match === "string"
-              ? new RegExp(command.match, "i").test(input)
-              : !!command.prefix && input.startsWith(command.prefix)
-              || (!command.prefix && !!command.resolve);
+        const matches =
+          command.match instanceof RegExp
+            ? command.match.test(input)
+            : typeof command.match === "function"
+              ? command.match(input)
+              : typeof command.match === "string"
+                ? new RegExp(command.match, "i").test(input)
+                : (!!command.prefix && input.startsWith(command.prefix)) ||
+                  (!command.prefix && !!command.resolve);
         if (!matches) continue;
         if (typeof command.resolve === "function") {
           const resolved = await command.resolve(input);
           for (const item of resolved ?? []) {
             results.push({
-              commandId: command.id,
               ...item,
+              commandId: command.id,
+              view: item.view ?? command.view,
             });
           }
         } else {
@@ -55,7 +57,7 @@ module.exports.defineAddon = (manifest, commands = []) => {
             commandId: command.id,
             title: command.name,
             subtitle: command.description,
-            screen: command.screen,
+            view: command.view,
           });
         }
       }
@@ -80,12 +82,3 @@ module.exports.defineAddon = (manifest, commands = []) => {
     }
   });
 };
-
-const defineView = (view) => {
-  if (typeof window !== "undefined") {
-    window.CommandZAddonView = view;
-  }
-};
-
-module.exports.createAddonView = defineView;
-module.exports.defineView = defineView;

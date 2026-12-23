@@ -33,10 +33,8 @@ export interface AddonInfo {
     priority?: number;
     category?: string;
     match?: string;
-    screen?: string;
     view?: string;
   }[];
-  screen?: string;
   view?: string;
   icon?: string;
   category?: string;
@@ -75,7 +73,12 @@ export interface Host {
     remove: (id: string) => Promise<void>;
     readView: (id: string, view?: string) => Promise<string | null>;
     resolve: (input: string) => Promise<AddonResult[]>;
-    execute: (addonId: string, commandId: string, itemId: string, input: string) => Promise<unknown>;
+    execute: (
+      addonId: string,
+      commandId: string,
+      itemId: string,
+      input: string,
+    ) => Promise<unknown>;
     catalog: () => Promise<AddonInfo[]>;
     createTemplate: () => Promise<AddonInfo | null>;
     onChanged: (listener: () => void) => () => void;
