@@ -2,6 +2,7 @@ import {
   app,
   BrowserWindow,
   clipboard,
+  dialog,
   globalShortcut,
   ipcMain,
   Menu,
@@ -12,10 +13,14 @@ import {
 import path from "node:path";
 import { createShellRunner } from "./shell.ts";
 import { createAppManager } from "./apps/index.ts";
+import { createSettingsStore } from "./settings.ts";
+import { createAddonManager } from "./addons.ts";
 
 let window: BrowserWindow;
 let tray: Tray;
 let quitting = false;
+const settings = createSettingsStore(app.getPath("userData"));
+const addons = createAddonManager(app.getPath("userData"));
 
 function createWindow(): void {
   window = new BrowserWindow({
@@ -50,13 +55,20 @@ function createWindow(): void {
 }
 
 function show(): void {
-  const { workArea } = screen.getDisplayNearestPoint(
-    screen.getCursorScreenPoint(),
-  );
-  window.setPosition(
-    Math.round(workArea.x + (workArea.width - 720) / 2),
-    Math.round(workArea.y + workArea.height * 0.2),
-  );
+  const values = settings.getAll();
+  let display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  if (values.openMonitor === "Primary monitor") display = screen.getPrimaryDisplay();
+  if (values.openMonitor === "Monitor with focused window" && BrowserWindow.getFocusedWindow()) {
+    display = screen.getDisplayMatching(BrowserWindow.getFocusedWindow()!.getBounds());
+  }
+  if (values.openMonitor !== "Don't move") {
+    const { workArea } = display;
+    const vertical = Number(values.verticalPosition) || 20;
+    window.setPosition(
+      Math.round(workArea.x + (workArea.width - 720) / 2),
+      Math.round(workArea.y + workArea.height * vertical / 100),
+    );
+  }
   window.show();
   window.focus();
   window.webContents.send("shown");
@@ -85,6 +97,32 @@ ipcMain.handle("app-launch", (_event, id: string) => apps.launch(id));
 ipcMain.handle("app-terminate", (_event, id: string) => apps.terminate(id));
 
 ipcMain.handle("hide", () => window.hide());
+ipcMain.handle("settings-get-all", () => settings.getAll());
+ipcMain.handle("settings-set", (_event, key: string, value: unknown) => {
+  settings.set(key, value);
+  if (key === "activationShortcut") {
+    globalShortcut.unregisterAll();
+    if (!globalShortcut.register(String(value), toggle)) {
+      console.error(`${String(value)} is unavailable; open the palette from the tray.`);
+    }
+  }
+  if (key === "autostart") {
+    app.setLoginItemSettings({ openAtLogin: Boolean(value) });
+  }
+});
+ipcMain.handle("addons-list", () => addons.list());
+ipcMain.handle("addons-install", async () => {
+  const result = await dialog.showOpenDialog(window, {
+    title: "Install Command-Z addon",
+    properties: ["openDirectory"],
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  return addons.install(result.filePaths[0]);
+});
+ipcMain.handle("addons-set-enabled", (_event, id: string, enabled: boolean) =>
+  addons.setEnabled(id, enabled),
+);
+ipcMain.handle("addons-remove", (_event, id: string) => addons.remove(id));
 
 ipcMain.handle("copy", (_event, text: string) => clipboard.writeText(text));
 ipcMain.handle("open-url", async (_event, value: string) => {
@@ -107,19 +145,20 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     app.dock?.hide();
     createWindow();
-    const icon = await app.getFileIcon(process.execPath, { size: "small" });
-    tray = new Tray(icon.resize({ width: 16, height: 16 }));
-    tray.setToolTip("Command-Z");
-    tray.setContextMenu(
-      Menu.buildFromTemplate([
-        { label: "Open", click: show },
-        { label: "Quit", click: () => app.quit() },
-      ]),
-    );
-    if (!globalShortcut.register("Alt+Space", toggle)) {
-      console.error(
-        "Alt+Space is unavailable; open the palette from the tray.",
+    if (settings.getAll().showTray) {
+      const icon = await app.getFileIcon(process.execPath, { size: "small" });
+      tray = new Tray(icon.resize({ width: 16, height: 16 }));
+      tray.setToolTip("Command-Z");
+      tray.setContextMenu(
+        Menu.buildFromTemplate([
+          { label: "Open", click: show },
+          { label: "Quit", click: () => app.quit() },
+        ]),
       );
+    }
+    const shortcut = String(settings.getAll().activationShortcut);
+    if (!globalShortcut.register(shortcut, toggle)) {
+      console.error(`${shortcut} is unavailable; open the palette from the tray.`);
     }
   });
 }

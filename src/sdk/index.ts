@@ -15,10 +15,28 @@ export interface AppInfo {
   terminable: boolean;
 }
 
+export interface AddonInfo {
+  id: string;
+  name: string;
+  version: string;
+  enabled: boolean;
+  directory: string;
+}
+
 export interface Host {
   copy: (text: string) => Promise<void>;
   openUrl: (url: string) => Promise<void>;
   hide: () => Promise<void>;
+  settings: {
+    getAll: () => Promise<Record<string, unknown>>;
+    set: (key: string, value: unknown) => Promise<void>;
+  };
+  addons: {
+    list: () => Promise<AddonInfo[]>;
+    install: () => Promise<AddonInfo | null>;
+    setEnabled: (id: string, enabled: boolean) => Promise<void>;
+    remove: (id: string) => Promise<void>;
+  };
   apps: {
     refresh: () => Promise<void>;
     launch: (id: string) => Promise<void>;
@@ -42,6 +60,7 @@ export interface Item {
   icon?: IconType;
   image?: string;
   run?: () => void | Promise<void>;
+  view?: "settings";
 }
 export interface Command {
   id: string;
@@ -51,6 +70,7 @@ export interface Command {
   priority: number;
   prefix?: string;
   fallback?: boolean;
+  matchEmpty?: boolean;
   match?: (input: string) => boolean;
   results: (input: string, context: Context) => Item[];
 }

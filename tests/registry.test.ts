@@ -23,3 +23,23 @@ test("calculator", () => {
   assert.equal(calculate("sqrt(16)+5!"), 124);
   assert.equal(calculate("process.exit()"), null);
 });
+test("match-empty commands", () => {
+  const r = new Registry();
+  r.register({
+    id: "settings",
+    name: "Settings",
+    icon: () => null,
+    commands: [
+      {
+        id: "open",
+        name: "Settings",
+        priority: 100,
+        matchEmpty: true,
+        results: () => [],
+      },
+    ],
+  });
+  const resolved = r.resolve("");
+  assert.equal(resolved.length, 1);
+  assert.equal(resolved[0].input, "");
+});

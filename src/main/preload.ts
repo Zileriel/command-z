@@ -2,6 +2,18 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { ShellJob, AppInfo } from "../sdk/index.ts";
 
 contextBridge.exposeInMainWorld("electronAPI", {
+  addons: {
+    list: () => ipcRenderer.invoke("addons-list"),
+    install: () => ipcRenderer.invoke("addons-install"),
+    setEnabled: (id: string, enabled: boolean) =>
+      ipcRenderer.invoke("addons-set-enabled", id, enabled),
+    remove: (id: string) => ipcRenderer.invoke("addons-remove", id),
+  },
+  settings: {
+    getAll: () => ipcRenderer.invoke("settings-get-all"),
+    set: (key: string, value: unknown) =>
+      ipcRenderer.invoke("settings-set", key, value),
+  },
   apps: {
     refresh: () => ipcRenderer.invoke("apps-refresh"),
     launch: (id: string) => ipcRenderer.invoke("app-launch", id),

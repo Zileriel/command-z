@@ -17,8 +17,13 @@ export class Registry {
 
   resolve(raw: string): { command: Command; input: string }[] {
     const text = raw.trim();
-    if (!text) return [];
     const all = [...this.commands.values()];
+    if (!text) {
+      return all
+        .filter((c) => c.matchEmpty)
+        .sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id))
+        .map((command) => ({ command, input: "" }));
+    }
     const prefix = all
       .map((c) => c.prefix ?? "")
       .filter((p) => p && text.startsWith(p))
