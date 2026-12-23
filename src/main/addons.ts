@@ -276,6 +276,7 @@ export function createAddonManager(directory: string) {
         format: "cjs",
         platform: "browser",
         write: false,
+        outdir: path.join(dir, ".compiled"),
         jsx: "transform",
         jsxFactory: "React.createElement",
         jsxFragment: "React.Fragment",
