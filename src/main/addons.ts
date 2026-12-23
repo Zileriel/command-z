@@ -150,9 +150,7 @@ export function createAddonManager(directory: string) {
         } catch {}
         await mkdir(dir, { recursive: true });
         const source = path.resolve(process.cwd(), "builtin-addons", item.id);
-        await cp(source, dir, { recursive: true, force: false }).catch(
-          () => {},
-        );
+        await cp(source, dir, { recursive: true, force: true }).catch(() => {});
         await writeFile(
           manifestPath,
           JSON.stringify(
@@ -282,7 +280,7 @@ export function createAddonManager(directory: string) {
         jsxFactory: "React.createElement",
         jsxFragment: "React.Fragment",
         target: "es2022",
-        external: ["react"],
+        external: ["react", "react/*"],
         nodePaths: [
           path.join(dir, "node_modules"),
           path.resolve(__dirname, "../../node_modules"),

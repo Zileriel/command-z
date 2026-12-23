@@ -1,4 +1,6 @@
 import React, { useMemo, type ComponentType } from "react";
+import * as ReactJSXRuntime from "react/jsx-runtime";
+import * as ReactJSXDevRuntime from "react/jsx-dev-runtime";
 import type { Context } from "../../sdk/index.ts";
 
 export function AddonViewHost({
@@ -16,6 +18,8 @@ export function AddonViewHost({
     const module = { exports: {} as { default?: ComponentType<any> } };
     const addonRequire = (name: string) => {
       if (name === "react") return React;
+      if (name === "react/jsx-runtime") return ReactJSXRuntime;
+      if (name === "react/jsx-dev-runtime") return ReactJSXDevRuntime;
       throw new Error(`Unexpected external addon dependency: ${name}`);
     };
 
