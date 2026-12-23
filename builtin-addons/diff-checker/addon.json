@@ -1,0 +1,23 @@
+{
+  "id": "diff-checker",
+  "name": "Diff Checker",
+  "version": "1.0.0",
+  "description": "Compare text and show additions and removals.",
+  "category": "Tools",
+  "builtin": true,
+  "enabled": false,
+  "icon": "icon.svg",
+  "commands": [
+    {
+      "id": "diff",
+      "name": "Diff Checker",
+      "description": "Compare two text blocks",
+      "prefix": "",
+      "priority": 82,
+      "category": "Tools",
+      "match": "diff|compare",
+      "view": "view.tsx"
+    }
+  ],
+  "view": "view.tsx"
+}

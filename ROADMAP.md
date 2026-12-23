@@ -37,6 +37,9 @@
 - [x] SDK and addon lifecycle: install, enable, disable, remove
 - [x] Addon SDK, utility-process isolation, command loading, execution, and sandboxed custom screens
 - [x] Addon templates and developer documentation
+- [x] Built-in addon catalog and category browser
+- [x] Catalog install/enable/disable workflow
+- [x] Developer, text, image, design, utility, app, and Gideon built-in addons
 - [x] Schema-driven settings with SQLite persistence
 
 ## Phase 5: release

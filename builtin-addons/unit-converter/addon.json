@@ -1,0 +1,23 @@
+{
+  "id": "unit-converter",
+  "name": "Unit Converter",
+  "version": "1.0.0",
+  "description": "Convert common units.",
+  "category": "Utilities",
+  "builtin": true,
+  "enabled": false,
+  "icon": "icon.svg",
+  "view": "view.tsx",
+  "commands": [
+    {
+      "id": "convert",
+      "name": "Unit Converter",
+      "description": "Convert units",
+      "prefix": "",
+      "priority": 82,
+      "category": "Utilities",
+      "match": "unit converter|convert units",
+      "view": "view.tsx"
+    }
+  ]
+}

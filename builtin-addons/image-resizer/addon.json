@@ -1,0 +1,23 @@
+{
+  "id": "image-resizer",
+  "name": "Image Resizer",
+  "version": "1.0.0",
+  "description": "Resize images locally.",
+  "category": "Images",
+  "builtin": true,
+  "enabled": false,
+  "icon": "icon.svg",
+  "commands": [
+    {
+      "id": "resize",
+      "name": "Image Resizer",
+      "description": "Resize an image",
+      "prefix": "",
+      "priority": 82,
+      "category": "Images",
+      "match": "image resize|resize image",
+      "view": "view.tsx"
+    }
+  ],
+  "view": "view.tsx"
+}

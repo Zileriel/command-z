@@ -1,0 +1,23 @@
+{
+  "id": "html-to-pdf",
+  "name": "HTML to PDF",
+  "version": "1.0.0",
+  "description": "Render HTML and print it to PDF.",
+  "category": "Design",
+  "builtin": true,
+  "enabled": false,
+  "icon": "icon.svg",
+  "commands": [
+    {
+      "id": "pdf",
+      "name": "HTML to PDF",
+      "description": "Create PDF from HTML",
+      "prefix": "",
+      "priority": 82,
+      "category": "Design",
+      "match": "html to pdf|pdf",
+      "view": "view.tsx"
+    }
+  ],
+  "view": "view.tsx"
+}

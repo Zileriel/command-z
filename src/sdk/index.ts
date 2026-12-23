@@ -34,9 +34,14 @@ export interface AddonInfo {
     category?: string;
     match?: string;
     screen?: string;
+    view?: string;
   }[];
   screen?: string;
+  view?: string;
   icon?: string;
+  category?: string;
+  description?: string;
+  builtin?: boolean;
 }
 
 export interface AddonResult {
@@ -46,7 +51,7 @@ export interface AddonResult {
   title: string;
   subtitle?: string;
   image?: string;
-  screen?: string;
+  view?: string;
   priority: number;
   prefix?: string;
   canRun: boolean;
@@ -68,10 +73,12 @@ export interface Host {
     install: () => Promise<AddonInfo | null>;
     setEnabled: (id: string, enabled: boolean) => Promise<void>;
     remove: (id: string) => Promise<void>;
-    readScreen: (id: string, screen?: string) => Promise<string | null>;
+    readView: (id: string, view?: string) => Promise<string | null>;
     resolve: (input: string) => Promise<AddonResult[]>;
-    execute: (addonId: string, commandId: string, itemId: string, input: string) => Promise<void>;
+    execute: (addonId: string, commandId: string, itemId: string, input: string) => Promise<unknown>;
+    catalog: () => Promise<AddonInfo[]>;
     createTemplate: () => Promise<AddonInfo | null>;
+    onChanged: (listener: () => void) => () => void;
   };
   apps: {
     refresh: () => Promise<void>;

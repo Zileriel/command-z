@@ -65,16 +65,22 @@ function createWindow(): void {
 function show(): void {
   const values = settings.getAll();
   let display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-  if (values.openMonitor === "Primary monitor") display = screen.getPrimaryDisplay();
-  if (values.openMonitor === "Monitor with focused window" && BrowserWindow.getFocusedWindow()) {
-    display = screen.getDisplayMatching(BrowserWindow.getFocusedWindow()!.getBounds());
+  if (values.openMonitor === "Primary monitor")
+    display = screen.getPrimaryDisplay();
+  if (
+    values.openMonitor === "Monitor with focused window" &&
+    BrowserWindow.getFocusedWindow()
+  ) {
+    display = screen.getDisplayMatching(
+      BrowserWindow.getFocusedWindow()!.getBounds(),
+    );
   }
   if (values.openMonitor !== "Don't move") {
     const { workArea } = display;
     const vertical = Number(values.verticalPosition) || 20;
     window.setPosition(
       Math.round(workArea.x + (workArea.width - 720) / 2),
-      Math.round(workArea.y + workArea.height * vertical / 100),
+      Math.round(workArea.y + (workArea.height * vertical) / 100),
     );
   }
   window.show();
@@ -121,7 +127,9 @@ const registerActivationShortcut = (): void => {
   globalShortcut.unregisterAll();
   const shortcut = String(settings.getAll().activationShortcut);
   if (!globalShortcut.register(shortcut, toggle)) {
-    console.error(`${shortcut} is unavailable; open the palette from the tray.`);
+    console.error(
+      `${shortcut} is unavailable; open the palette from the tray.`,
+    );
   }
 };
 ipcMain.handle("shortcut-capture-start", () => {
@@ -147,6 +155,10 @@ ipcMain.handle("settings-set", (_event, key: string, value: unknown) => {
   if (key === "autostart") {
     app.setLoginItemSettings({ openAtLogin: Boolean(value) });
   }
+  if (key === "developerTools") {
+    if (Boolean(value)) window.webContents.openDevTools({ mode: "detach" });
+    else window.webContents.closeDevTools();
+  }
   if (key === "showTray") {
     if (Boolean(value) && !tray) {
       void app.getFileIcon(process.execPath, { size: "small" }).then((icon) => {
@@ -166,20 +178,30 @@ ipcMain.handle("settings-set", (_event, key: string, value: unknown) => {
   }
 });
 ipcMain.handle("addons-list", () => addons.list());
+ipcMain.handle("addons-catalog", () => addons.catalog());
 ipcMain.handle("addons-install", async () => {
   const result = await dialog.showOpenDialog(window, {
     title: "Install Command-Z addon",
     properties: ["openDirectory"],
   });
   if (result.canceled || !result.filePaths[0]) return null;
-  return addons.install(result.filePaths[0]);
+  const installed = await addons.install(result.filePaths[0]);
+  window.webContents.send("addons-changed");
+  return installed;
 });
 ipcMain.handle("addons-set-enabled", (_event, id: string, enabled: boolean) =>
-  addons.setEnabled(id, enabled),
+  addons.setEnabled(id, enabled).then(() =>
+    window.webContents.send("addons-changed"),
+  ),
 );
-ipcMain.handle("addons-remove", (_event, id: string) => addons.remove(id));
+ipcMain.handle("addons-remove", (_event, id: string) =>
+  addons.remove(id).then(() => window.webContents.send("addons-changed")),
+);
 ipcMain.handle("addons-read-screen", (_event, id: string, screen?: string) =>
   addons.readScreen(id, screen),
+);
+ipcMain.handle("addons-read-view", (_event, id: string, view?: string) =>
+  addons.readView(id, view),
 );
 ipcMain.handle("addons-resolve", (_event, input: string) =>
   addons.resolve(input),
@@ -196,13 +218,19 @@ ipcMain.handle("addons-create-template", async () => {
   });
   if (result.canceled || !result.filePaths[0]) return null;
   const target = path.join(result.filePaths[0], "hello-addon");
-  return addons.createTemplate(target);
+  const created = await addons.createTemplate(target);
+  window.webContents.send("addons-changed");
+  return created;
 });
 
 ipcMain.handle("copy", (_event, text: string) => clipboard.writeText(text));
 ipcMain.handle("open-url", async (_event, value: string) => {
   const url = new URL(value);
-  if (url.protocol === "http:" || url.protocol === "https:") {
+  if (
+    url.protocol === "http:" ||
+    url.protocol === "https:" ||
+    url.protocol === "vscode:"
+  ) {
     await shell.openExternal(url.href);
   }
 });
@@ -221,6 +249,9 @@ if (!app.requestSingleInstanceLock()) {
     app.dock?.hide();
     Menu.setApplicationMenu(null);
     createWindow();
+    if (settings.getAll().developerTools) {
+      window.webContents.openDevTools({ mode: "detach" });
+    }
     if (settings.getAll().showTray) {
       const icon = await app.getFileIcon(process.execPath, { size: "small" });
       tray = new Tray(icon.resize({ width: 16, height: 16 }));
@@ -234,7 +265,9 @@ if (!app.requestSingleInstanceLock()) {
     }
     const shortcut = String(settings.getAll().activationShortcut);
     if (!globalShortcut.register(shortcut, toggle)) {
-      console.error(`${shortcut} is unavailable; open the palette from the tray.`);
+      console.error(
+        `${shortcut} is unavailable; open the palette from the tray.`,
+      );
     }
   });
 }

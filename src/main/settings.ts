@@ -16,6 +16,7 @@ export const defaults: Record<string, unknown> = {
   verticalPosition: 20,
   openMonitor: "Monitor with mouse cursor",
   autostart: true,
+  developerTools: false,
 };
 
 export function createSettingsStore(directory: string) {

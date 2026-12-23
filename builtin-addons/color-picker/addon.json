@@ -1,0 +1,23 @@
+{
+  "id": "color-picker",
+  "name": "Color Picker",
+  "version": "1.0.0",
+  "description": "Pick and convert colors.",
+  "category": "Design",
+  "builtin": true,
+  "enabled": false,
+  "icon": "icon.svg",
+  "commands": [
+    {
+      "id": "color",
+      "name": "Color Picker",
+      "description": "Pick a color",
+      "prefix": "",
+      "priority": 82,
+      "category": "Design",
+      "match": "color picker|color",
+      "view": "view.tsx"
+    }
+  ],
+  "view": "view.tsx"
+}

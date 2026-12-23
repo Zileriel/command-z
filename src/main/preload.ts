@@ -10,10 +10,18 @@ contextBridge.exposeInMainWorld("electronAPI", {
     remove: (id: string) => ipcRenderer.invoke("addons-remove", id),
     readScreen: (id: string, screen?: string) =>
       ipcRenderer.invoke("addons-read-screen", id, screen),
+    readView: (id: string, view?: string) =>
+      ipcRenderer.invoke("addons-read-view", id, view),
     resolve: (input: string) => ipcRenderer.invoke("addons-resolve", input),
     execute: (addonId: string, commandId: string, itemId: string, input: string) =>
       ipcRenderer.invoke("addons-execute", addonId, commandId, itemId, input),
+    catalog: () => ipcRenderer.invoke("addons-catalog"),
     createTemplate: () => ipcRenderer.invoke("addons-create-template"),
+    onChanged: (listener: () => void) => {
+      const handler = () => listener();
+      ipcRenderer.on("addons-changed", handler);
+      return () => ipcRenderer.removeListener("addons-changed", handler);
+    },
   },
   settings: {
     getAll: () => ipcRenderer.invoke("settings-get-all"),

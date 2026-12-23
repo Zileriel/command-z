@@ -80,3 +80,12 @@ module.exports.defineAddon = (manifest, commands = []) => {
     }
   });
 };
+
+const defineView = (view) => {
+  if (typeof window !== "undefined") {
+    window.CommandZAddonView = view;
+  }
+};
+
+module.exports.createAddonView = defineView;
+module.exports.defineView = defineView;

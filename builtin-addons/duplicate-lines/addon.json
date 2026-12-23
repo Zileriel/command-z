@@ -1,0 +1,23 @@
+{
+  "id": "duplicate-lines",
+  "name": "Remove Duplicate Lines",
+  "version": "1.0.0",
+  "description": "Remove repeated lines from text.",
+  "category": "Text",
+  "builtin": true,
+  "enabled": false,
+  "icon": "icon.svg",
+  "commands": [
+    {
+      "id": "duplicates",
+      "name": "Remove Duplicate Lines",
+      "description": "Remove duplicate lines",
+      "prefix": "",
+      "priority": 82,
+      "category": "Text",
+      "match": "duplicate lines|unique lines",
+      "view": "view.tsx"
+    }
+  ],
+  "view": "view.tsx"
+}

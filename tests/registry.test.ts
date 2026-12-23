@@ -115,8 +115,44 @@ test("smart search includes fallback alongside matches", () => {
     ],
   });
   const resolved = r.resolve("league");
-  assert.deepEqual(resolved.map(({ command }) => command.id), [
-    "apps.search",
-    "web.search",
-  ]);
+  assert.deepEqual(
+    resolved.map(({ command }) => command.id),
+    ["apps.search", "web.search"],
+  );
+});
+test("builtin addon catalog is separated and complete", async () => {
+  const { addonCatalog } = await import("../src/main/addon-catalog.ts");
+  assert.equal(
+    addonCatalog.some((addon) => addon.id === "json-formatter"),
+    true,
+  );
+  assert.equal(
+    addonCatalog.some((addon) => addon.id === "markdown-editor"),
+    true,
+  );
+  assert.equal(
+    addonCatalog.some((addon) => addon.id === "unit-converter"),
+    true,
+  );
+  assert.equal(
+    addonCatalog.some((addon) => addon.id === "github"),
+    false,
+  );
+  assert.equal(
+    addonCatalog.some((addon) => addon.id === "chatgpt"),
+    false,
+  );
+  assert.equal(
+    addonCatalog.some((addon) => addon.id === "vscode"),
+    false,
+  );
+  assert.equal(
+    addonCatalog.some((addon) => addon.id === "gideon"),
+    false,
+  );
+  assert.equal(addonCatalog.length >= 18, true);
+  assert.equal(
+    new Set(addonCatalog.map((addon) => addon.id)).size,
+    addonCatalog.length,
+  );
 });

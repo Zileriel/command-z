@@ -1,10 +1,24 @@
-import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createElement,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LuChevronLeft, LuSearch, LuSettings, LuX } from "react-icons/lu";
 import { Registry } from "../core/command-registry.ts";
 import { extensions } from "../extensions/index.ts";
-import type { AddonInfo, AddonResult, Command, Context, Item } from "../sdk/index.ts";
+import type {
+  AddonInfo,
+  AddonResult,
+  Command,
+  Context,
+  Item,
+} from "../sdk/index.ts";
 import { settings as settingsExtension } from "../extensions/settings/index.ts";
 import { SettingsView } from "./views/SettingsView.tsx";
+import { AddonsView } from "./views/AddonsView.tsx";
+import { AddonViewHost } from "./views/AddonViewHost.tsx";
 
 const registry = new Registry();
 extensions.forEach((extension) => registry.register(extension));
@@ -17,6 +31,8 @@ export default function Palette() {
   const [addons, setAddons] = useState<AddonInfo[]>([]);
   const [addonResults, setAddonResults] = useState<AddonResult[]>([]);
   const [activeCommand, setActiveCommand] = useState<Command | null>(null);
+  const [activeAddonIcon, setActiveAddonIcon] = useState<string>();
+  const [activeAddonName, setActiveAddonName] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
   const host = window.electronAPI;
   const refresh = () => setVersion((value) => value + 1);
@@ -25,6 +41,7 @@ export default function Palette() {
   const resolved = registry.resolve(query);
   const effectiveCommand = activeCommand;
   const inlineView = activeView;
+  const headerActive = effectiveCommand || activeAddonName || inlineView;
   const EffectiveIcon =
     effectiveCommand?.id === "settings.open" ||
     effectiveCommand?.name === "Settings"
@@ -33,14 +50,17 @@ export default function Palette() {
 
   let items: Item[];
   if (!query.trim()) {
-    items = registry.resolve("").filter(({ command }) => !command.hiddenOnHome).map(({ command }) => ({
-      key: command.id,
-      commandId: command.id,
-      title: command.name,
-      subtitle: command.category ?? command.id.split(".")[0],
-      icon: command.icon,
-      prefix: command.prefix,
-    }));
+    items = registry
+      .resolve("")
+      .filter(({ command }) => !command.hiddenOnHome)
+      .map(({ command }) => ({
+        key: command.id,
+        commandId: command.id,
+        title: command.name,
+        subtitle: command.category ?? command.id.split(".")[0],
+        icon: command.icon,
+        prefix: command.prefix,
+      }));
     items.push(
       ...addons
         .filter((addon) => addon.enabled)
@@ -50,16 +70,22 @@ export default function Palette() {
             title: command.name,
             subtitle: command.description ?? addon.name,
             prefix: command.prefix,
-            run: addon.screen
+            image: addon.icon,
+            run: addon.view
               ? async () => {
-                  const html = await host.addons.readScreen(addon.id);
-                  if (html) {
+                  const source = await host.addons.readView(
+                    addon.id,
+                    "view.tsx",
+                  );
+                  if (source) {
+                    setActiveAddonIcon(addon.icon);
+                    setActiveAddonName(command.name);
                     setActiveView(
-                      <iframe
-                        title={addon.name}
-                        className="addon-screen"
-                        sandbox=""
-                        srcDoc={html}
+                      <AddonViewHost
+                        addonId={addon.id}
+                        addonName={command.name}
+                        source={source}
+                        context={context}
                       />,
                     );
                   }
@@ -102,18 +128,20 @@ export default function Palette() {
         prefix: addon.prefix,
         priority: addon.priority,
         run: async () => {
-          if (addon.screen) {
-            const html = await host.addons.readScreen(
+          if (addon.view) {
+            const source = await host.addons.readView(
               addon.addonId,
-              addon.screen,
+              "view.tsx",
             );
-            if (html) {
+            if (source) {
+              setActiveAddonIcon(addon.image);
+              setActiveAddonName(addon.title);
               setActiveView(
-                <iframe
-                  title={addon.title}
-                  className="addon-screen"
-                  sandbox=""
-                  srcDoc={html}
+                <AddonViewHost
+                  addonId={addon.addonId}
+                  addonName={addon.title}
+                  source={source}
+                  context={context}
                 />,
               );
             }
@@ -130,9 +158,9 @@ export default function Palette() {
         },
       })),
     );
-    items.sort((a, b) =>
-      (b.priority ?? 0) - (a.priority ?? 0) ||
-      a.title.localeCompare(b.title),
+    items.sort(
+      (a, b) =>
+        (b.priority ?? 0) - (a.priority ?? 0) || a.title.localeCompare(b.title),
     );
   }
 
@@ -151,6 +179,13 @@ export default function Palette() {
         if (values.returnHome === "Home") {
           setActiveView(null);
           setActiveCommand(null);
+          setActiveAddonIcon(undefined);
+          setActiveAddonName(undefined);
+          setActiveAddonIcon(undefined);
+          setActiveAddonName(undefined);
+          setActiveAddonName(undefined);
+          setActiveAddonName(undefined);
+          setActiveAddonName(undefined);
           setQuery("");
         } else if (values.returnHome === "Last search" && activeCommand) {
           setQuery(query);
@@ -169,7 +204,15 @@ export default function Palette() {
   useEffect(() => {
     void host.settings.getAll().then(applyAppearance);
     void host.addons.list().then(setAddons);
-  }, [host]);
+    return host.addons.onChanged(() => {
+      void host.addons.list().then((list) => {
+        setAddons(list);
+        if (query.trim()) {
+          void host.addons.resolve(query).then(setAddonResults);
+        }
+      });
+    });
+  }, [host, query]);
 
   useEffect(() => {
     if (!query.trim()) {
@@ -186,10 +229,16 @@ export default function Palette() {
     const item = items[index];
     if (!item) return;
     if (!query.trim()) {
-      const command = registry.resolve("")
-        .filter(({ command: registered }) => !registered.hiddenOnHome)
-        .find(({ command: registered }) => registered.id === item.commandId)?.command
-        ?? registry.resolve("").find(({ command: registered }) => registered.id === item.commandId)?.command;
+      const command =
+        registry
+          .resolve("")
+          .filter(({ command: registered }) => !registered.hiddenOnHome)
+          .find(({ command: registered }) => registered.id === item.commandId)
+          ?.command ??
+        registry
+          .resolve("")
+          .find(({ command: registered }) => registered.id === item.commandId)
+          ?.command;
       if (command?.view) {
         setActiveCommand(command);
         setActiveView(command.view("", context));
@@ -210,12 +259,14 @@ export default function Palette() {
       if (inlineView || activeView) {
         setActiveView(null);
         setActiveCommand(null);
+        setActiveAddonIcon(undefined);
         setQuery("");
       } else {
         void host.hide();
       }
     }
-    if (event.key === "Enter" && !inlineView && !activeCommand) activateItem(selected);
+    if (event.key === "Enter" && !inlineView && !activeCommand)
+      activateItem(selected);
     const step =
       event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (step && items.length) {
@@ -227,7 +278,7 @@ export default function Palette() {
   return (
     <main className="palette">
       <div className="search-row">
-        {effectiveCommand ? (
+        {headerActive ? (
           <>
             <button
               type="button"
@@ -236,6 +287,7 @@ export default function Palette() {
               onClick={() => {
                 setActiveView(null);
                 setActiveCommand(null);
+                setActiveAddonIcon(undefined);
                 setQuery("");
                 inputRef.current?.focus();
               }}
@@ -243,7 +295,11 @@ export default function Palette() {
               <LuChevronLeft />
             </button>
             <span className="search-command-icon">
-              {EffectiveIcon && <EffectiveIcon />}
+              {activeAddonIcon ? (
+                <img src={activeAddonIcon} alt="" />
+              ) : (
+                EffectiveIcon && <EffectiveIcon />
+              )}
             </span>
           </>
         ) : (
@@ -255,14 +311,20 @@ export default function Palette() {
           ref={inputRef}
           autoFocus
           value={query}
-          placeholder={effectiveCommand?.name ?? "Search commands..."}
+          placeholder={
+            activeAddonName ??
+            effectiveCommand?.name ??
+            "Search commands..."
+          }
           onKeyDown={onKeyDown}
           onChange={(event) => {
             const next = event.target.value;
             if (activeCommand?.prefix) {
-              setQuery(next.startsWith(activeCommand.prefix)
-                ? next.slice(activeCommand.prefix.length).trimStart()
-                : next);
+              setQuery(
+                next.startsWith(activeCommand.prefix)
+                  ? next.slice(activeCommand.prefix.length).trimStart()
+                  : next,
+              );
               setSelected(0);
               setActiveView(
                 activeCommand.view
@@ -276,31 +338,44 @@ export default function Palette() {
               );
               return;
             }
-            const prefixes = [...registry.resolve(next).flatMap(({ command }) => command.prefix ? [command.prefix] : [])]
-              .concat(addons.flatMap((addon) =>
-                addon.commands
-                  .map((command) => command.prefix)
-                  .filter((prefix): prefix is string => !!prefix),
-              ))
+            const prefixes = [
+              ...registry
+                .resolve(next)
+                .flatMap(({ command }) =>
+                  command.prefix ? [command.prefix] : [],
+                ),
+            ]
+              .concat(
+                addons.flatMap((addon) =>
+                  addon.commands
+                    .map((command) => command.prefix)
+                    .filter((prefix): prefix is string => !!prefix),
+                ),
+              )
               .filter((prefix, index, all) => all.indexOf(prefix) === index)
               .sort((a, b) => b.length - a.length);
             const prefix = prefixes.find((value) => next.startsWith(value));
             if (prefix) {
-              const command = [...registry.resolve(next)].find(({ command }) => command.prefix === prefix)?.command;
+              const command = [...registry.resolve(next)].find(
+                ({ command }) => command.prefix === prefix,
+              )?.command;
               if (command) {
                 setActiveCommand(command);
                 setQuery(next.slice(prefix.length).trimStart());
                 setSelected(0);
                 setActiveView(
                   command.view
-                    ? command.view(next.slice(prefix.length).trimStart(), context)
+                    ? command.view(
+                        next.slice(prefix.length).trimStart(),
+                        context,
+                      )
                     : null,
                 );
                 return;
               }
               const addon = addons.find((entry) =>
-                entry.commands.some((entryCommand) =>
-                  entryCommand.prefix === prefix,
+                entry.commands.some(
+                  (entryCommand) => entryCommand.prefix === prefix,
                 ),
               );
               if (addon) {
@@ -310,22 +385,22 @@ export default function Palette() {
                 const input = next.slice(prefix.length).trimStart();
                 setQuery(input);
                 setSelected(0);
-                if (addon.screen || addonCommand?.screen) {
-                  void host.addons.readScreen(
-                    addon.id,
-                    addonCommand?.screen ?? addon.screen,
-                  ).then((html) => {
-                    if (html) {
-                      setActiveView(
-                        <iframe
-                          title={addon.name}
-                          className="addon-screen"
-                          sandbox=""
-                          srcDoc={html}
-                        />,
-                      );
-                    }
-                  });
+                  void host.addons
+                    .readView(addon.id, "view.tsx")
+                    .then((source) => {
+                      if (source) {
+                        setActiveAddonIcon(addon.icon);
+                        setActiveAddonName(addonCommand?.name ?? addon.name);
+                        setActiveView(
+                          <AddonViewHost
+                            addonId={addon.id}
+                            addonName={addonCommand?.name ?? addon.name}
+                            source={source}
+                            context={context}
+                          />,
+                        );
+                      }
+                    });
                 }
                 if (addonCommand && addonCommand.id) {
                   void host.addons.execute(
@@ -371,8 +446,7 @@ export default function Palette() {
                 className={index === selected ? "selected" : ""}
                 ref={
                   index === selected
-                    ? (element) =>
-                        element?.scrollIntoView({ block: "nearest" })
+                    ? (element) => element?.scrollIntoView({ block: "nearest" })
                     : undefined
                 }
                 onMouseDown={(event) => event.preventDefault()}
@@ -398,29 +472,48 @@ export default function Palette() {
           )}
         </ul>
       )}
-      {(effectiveCommand || inlineView) ? (
+      {effectiveCommand || inlineView ? (
         <footer className="palette-footer">
           {effectiveCommand?.id === "apps.launch" ? (
             <>
-              <span><kbd>Enter</kbd> Run</span>
-              <span><kbd>Ctrl</kbd><kbd>Enter</kbd> Run as administrator</span>
+              <span>
+                <kbd>Enter</kbd> Run
+              </span>
+              <span>
+                <kbd>Ctrl</kbd>
+                <kbd>Enter</kbd> Run as administrator
+              </span>
             </>
           ) : effectiveCommand?.id === "calculator.calculate" ? (
             <>
-              <span><kbd>Enter</kbd> Copy</span>
-              <span><kbd>Esc</kbd> Back</span>
+              <span>
+                <kbd>Enter</kbd> Copy
+              </span>
+              <span>
+                <kbd>Esc</kbd> Back
+              </span>
             </>
           ) : effectiveCommand?.id === "terminal.run" ? (
             <>
-              <span><kbd>Enter</kbd> Run</span>
-              <span><kbd>Esc</kbd> Back</span>
+              <span>
+                <kbd>Enter</kbd> Run
+              </span>
+              <span>
+                <kbd>Esc</kbd> Back
+              </span>
             </>
           ) : effectiveCommand?.id === "settings.open" ? (
-            <span><kbd>Esc</kbd> Back</span>
+            <span>
+              <kbd>Esc</kbd> Back
+            </span>
           ) : (
             <>
-              <span><kbd>Enter</kbd> Open</span>
-              <span><kbd>Esc</kbd> Back</span>
+              <span>
+                <kbd>Enter</kbd> Open
+              </span>
+              <span>
+                <kbd>Esc</kbd> Back
+              </span>
             </>
           )}
         </footer>
@@ -432,11 +525,20 @@ export default function Palette() {
             onClick={() => {
               const command = settingsExtension.commands[0];
               const registered =
-                registry.resolve("").find(({ command: item }) => item.id === "settings.open")?.command ??
-                command;
+                registry
+                  .resolve("")
+                  .find(({ command: item }) => item.id === "settings.open")
+                  ?.command ?? command;
               setActiveCommand(registered);
               setQuery("");
-              setActiveView(createElement(SettingsView, { context }));
+              setActiveView(
+                createElement(SettingsView, {
+                  context,
+                  onManageAddons: () => {
+                    setActiveView(createElement(AddonsView, { context }));
+                  },
+                }),
+              );
             }}
           >
             <LuSettings />
@@ -452,8 +554,7 @@ function applyAppearance(values: Record<string, unknown>): void {
   const theme = String(values.theme ?? "Dark");
   const background = String(values.background ?? "System");
   document.documentElement.dataset.theme = theme.toLowerCase();
-  document.documentElement.dataset.background =
-    background.toLowerCase();
+  document.documentElement.dataset.background = background.toLowerCase();
   document.documentElement.style.setProperty(
     "--palette-opacity",
     String(Number(values.opacity || 96) / 100),

@@ -1,0 +1,23 @@
+{
+  "id": "word-counter",
+  "name": "Word Counter",
+  "version": "1.0.0",
+  "description": "Count words, characters, lines, and paragraphs.",
+  "category": "Text",
+  "builtin": true,
+  "enabled": false,
+  "icon": "icon.svg",
+  "commands": [
+    {
+      "id": "words",
+      "name": "Word Counter",
+      "description": "Count text",
+      "prefix": "",
+      "priority": 82,
+      "category": "Text",
+      "match": "word count|words",
+      "view": "view.tsx"
+    }
+  ],
+  "view": "view.tsx"
+}

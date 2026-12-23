@@ -19,19 +19,21 @@ export function CalculatorView({
   const value = calculate(input, Number(history[0]?.result ?? 0));
   const result = value === null ? null : format(value);
 
-  useEffect(() => {
-    if (input && result) {
-      const history = loadHistory();
-      if (history[0]?.expression !== input || history[0]?.result !== result) {
-        addHistory({ expression: input, result });
-      }
-    }
-  }, [input, result]);
-
   const copy = async (text: string) => {
     await context.host.copy(text);
     await context.host.hide();
   };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || !input || result === null) return;
+      event.preventDefault();
+      addHistory({ expression: input, result });
+      void copy(result);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [input, result, context.host]);
 
   return (
     <div className="calculator-view">
@@ -40,7 +42,6 @@ export function CalculatorView({
           type="button"
           className="calculator-result"
           onClick={() => {
-            addHistory({ expression: input, result });
             void copy(result);
           }}
         >

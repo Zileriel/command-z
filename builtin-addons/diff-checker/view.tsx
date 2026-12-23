@@ -1,0 +1,4 @@
+import React,{useState}from"react";
+export default function DiffCheckerView(){const[a,setA]=useState("");const[b,setB]=useState("");const lines=Math.max(a.split("\n").length,b.split("\n").length);return <div style={{padding:"16px"}}>
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px"}}>{[["Original",a,setA],["Changed",b,setB]].map(([label,value,setter])=>{const update=setter as React.Dispatch<React.SetStateAction<string>>;return <div key={String(label)}><div style={{fontSize:"12px",color:"#adb3bf",marginBottom:"6px"}}>{label}</div><textarea style={{boxSizing:"border-box",width:"100%",height:"220px",resize:"vertical",border:"1px solid #ffffff18",borderRadius:"8px",background:"#17181d",color:"inherit",padding:"10px"}} value={String(value)} onChange={(event)=>update(event.target.value)} /></div>})}</div>
+<div style={{marginTop:"10px",color:"#adb3bf",fontSize:"12px"}}>{lines} line(s)</div></div>}

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import type { AddonInfo, Context } from "../../sdk/index.ts";
+import type { Context } from "../../sdk/index.ts";
 
 interface SettingField {
   key: string;
@@ -20,53 +20,183 @@ const sections: { title: string; fields: SettingField[] }[] = [
         label: "Activation shortcut",
         type: "shortcut",
         children: [
-          { key: "lowLevelHook", label: "Use low-level keyboard hook", type: "toggle" },
-          { key: "ignoreFullscreen", label: "Ignore shortcut in fullscreen mode", type: "toggle" },
+          {
+            key: "lowLevelHook",
+            label: "Use low-level keyboard hook",
+            type: "toggle",
+          },
+          {
+            key: "ignoreFullscreen",
+            label: "Ignore shortcut in fullscreen mode",
+            type: "toggle",
+          },
         ],
       },
-      { key: "returnHome", label: "Return home after closing", type: "dropdown", options: ["Last search", "Home"] },
-      { key: "keepSearchText", label: "Keep search text when reopened", type: "toggle" },
-      { key: "selectSearchText", label: "Select search text when opened", type: "toggle" },
-      { key: "showTray", label: "Show command palette in system tray", type: "toggle" },
-      { key: "autostart", label: "Start automatically at login", type: "toggle" },
+      {
+        key: "returnHome",
+        label: "Return home after closing",
+        type: "dropdown",
+        options: ["Last search", "Home"],
+      },
+      {
+        key: "keepSearchText",
+        label: "Keep search text when reopened",
+        type: "toggle",
+      },
+      {
+        key: "selectSearchText",
+        label: "Select search text when opened",
+        type: "toggle",
+      },
+      {
+        key: "showTray",
+        label: "Show command palette in system tray",
+        type: "toggle",
+      },
+      {
+        key: "developerTools",
+        label: "Developer tools",
+        type: "toggle",
+      },
+      {
+        key: "autostart",
+        label: "Start automatically at login",
+        type: "toggle",
+      },
     ],
   },
   {
     title: "Personalization",
     fields: [
-      { key: "theme", label: "Theme mode", type: "dropdown", options: ["Dark", "Light", "System"] },
+      {
+        key: "theme",
+        label: "Theme mode",
+        type: "dropdown",
+        options: ["Dark", "Light", "System"],
+      },
       { key: "opacity", label: "Opacity", type: "range", min: 70, max: 100 },
-      { key: "background", label: "Background", type: "dropdown", options: ["System", "Black", "Blue", "Gray"] },
-      { key: "compactSearch", label: "Open with a compact search box", type: "toggle", children: [{ key: "verticalPosition", label: "Vertical search box position", type: "range", min: 10, max: 40 }] },
-      { key: "openMonitor", label: "Open command palette on", type: "dropdown", options: ["Monitor with mouse cursor", "Primary monitor", "Monitor with focused window", "Last position", "Don't move"] },
+      {
+        key: "background",
+        label: "Background",
+        type: "dropdown",
+        options: ["System", "Black", "Blue", "Gray"],
+      },
+      {
+        key: "compactSearch",
+        label: "Open with a compact search box",
+        type: "toggle",
+        children: [
+          {
+            key: "verticalPosition",
+            label: "Vertical search box position",
+            type: "range",
+            min: 10,
+            max: 40,
+          },
+        ],
+      },
+      {
+        key: "openMonitor",
+        label: "Open command palette on",
+        type: "dropdown",
+        options: [
+          "Monitor with mouse cursor",
+          "Primary monitor",
+          "Monitor with focused window",
+          "Last position",
+          "Don't move",
+        ],
+      },
     ],
   },
 ];
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {
+function Toggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
   return (
-    <button type="button" role="switch" aria-checked={checked} className={`toggle-control ${checked ? "on" : ""}`} onClick={() => onChange(!checked)}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      className={`toggle-control ${checked ? "on" : ""}`}
+      onClick={() => onChange(!checked)}
+    >
       <span />
     </button>
   );
 }
 
-function Field({ field, values, onChange }: { field: SettingField; values: Record<string, unknown>; onChange: (key: string, value: unknown) => void }) {
+function Field({
+  field,
+  values,
+  onChange,
+}: {
+  field: SettingField;
+  values: Record<string, unknown>;
+  onChange: (key: string, value: unknown) => void;
+}) {
   let control: ReactNode;
   if (field.type === "toggle") {
-    control = <Toggle checked={Boolean(values[field.key])} onChange={(value) => onChange(field.key, value)} />;
+    control = (
+      <Toggle
+        checked={Boolean(values[field.key])}
+        onChange={(value) => onChange(field.key, value)}
+      />
+    );
   } else if (field.type === "dropdown") {
     control = (
-      <select className="styled-select" value={String(values[field.key] ?? "")} onChange={(event) => onChange(field.key, event.target.value)}>
-        {field.options?.map((option) => <option key={option} value={option}>{option}</option>)}
+      <select
+        className="styled-select"
+        value={String(values[field.key] ?? "")}
+        onChange={(event) => onChange(field.key, event.target.value)}
+      >
+        {field.options?.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
       </select>
     );
   } else if (field.type === "range") {
-    control = <input className="styled-range" type="range" min={field.min} max={field.max} value={Number(values[field.key])} onChange={(event) => onChange(field.key, Number(event.target.value))} />;
+    const fallback = field.min ?? 0;
+    const raw = values[field.key];
+    const numeric =
+      typeof raw === "number"
+        ? raw
+        : typeof raw === "string" && raw.trim()
+          ? Number(raw)
+          : fallback;
+    control = (
+      <input
+        className="styled-range"
+        type="range"
+        min={field.min}
+        max={field.max}
+        value={Number.isFinite(numeric) ? numeric : fallback}
+        onChange={(event) => onChange(field.key, Number(event.target.value))}
+      />
+    );
   } else if (field.type === "shortcut") {
-    control = <ShortcutControl value={String(values[field.key] ?? "")} onChange={(value) => onChange(field.key, value)} />;
+    control = (
+      <ShortcutControl
+        value={String(values[field.key] ?? "")}
+        onChange={(value) => onChange(field.key, value)}
+      />
+    );
   } else {
-    control = <input className="styled-input" type="text" value={String(values[field.key] ?? "")} onChange={(event) => onChange(field.key, event.target.value)} />;
+    control = (
+      <input
+        className="styled-input"
+        type="text"
+        value={String(values[field.key] ?? "")}
+        onChange={(event) => onChange(field.key, event.target.value)}
+      />
+    );
   }
   return (
     <div className="setting-field">
@@ -74,12 +204,25 @@ function Field({ field, values, onChange }: { field: SettingField; values: Recor
         <span>{field.label}</span>
         {control}
       </label>
-      {field.children?.map((child) => <Field key={child.key} field={child} values={values} onChange={onChange} />)}
+      {field.children?.map((child) => (
+        <Field
+          key={child.key}
+          field={child}
+          values={values}
+          onChange={onChange}
+        />
+      ))}
     </div>
   );
 }
 
-function ShortcutControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function ShortcutControl({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
   useEffect(
     () =>
       window.electronAPI.settings.onCaptured((shortcut) => {
@@ -127,13 +270,17 @@ function ShortcutControl({ value, onChange }: { value: string; onChange: (value:
   );
 }
 
-export function SettingsView({ context }: { context: Context }) {
+export function SettingsView({
+  context,
+  onManageAddons,
+}: {
+  context: Context;
+  onManageAddons?: () => void;
+}) {
   const [values, setValues] = useState<Record<string, unknown>>({});
-  const [addons, setAddons] = useState<AddonInfo[]>([]);
 
   useEffect(() => {
     void context.host.settings.getAll().then(setValues);
-    void context.host.addons.list().then(setAddons);
   }, [context.host]);
 
   useEffect(() => {
@@ -141,7 +288,10 @@ export function SettingsView({ context }: { context: Context }) {
     const background = String(values.background ?? "System");
     document.documentElement.dataset.theme = theme.toLowerCase();
     document.documentElement.dataset.background = background.toLowerCase();
-    document.documentElement.style.setProperty("--palette-opacity", String(Number(values.opacity || 96) / 100));
+    document.documentElement.style.setProperty(
+      "--palette-opacity",
+      String(Number(values.opacity || 96) / 100),
+    );
   }, [values.theme, values.background, values.opacity]);
 
   const updateSetting = (key: string, value: unknown) => {
@@ -155,23 +305,27 @@ export function SettingsView({ context }: { context: Context }) {
         {sections.map((section) => (
           <section key={section.title}>
             <h2>{section.title}</h2>
-            {section.fields.map((field) => <Field key={field.key} field={field} values={values} onChange={updateSetting} />)}
+            {section.fields.map((field) => (
+              <Field
+                key={field.key}
+                field={field}
+                values={values}
+                onChange={updateSetting}
+              />
+            ))}
           </section>
         ))}
         <section>
           <h2>Addons</h2>
           <div className="addon-actions">
-            <button type="button" className="styled-button" onClick={async () => { await context.host.addons.install(); setAddons(await context.host.addons.list()); }}>Install addon folder</button>
-            <button type="button" className="styled-button" onClick={async () => { await context.host.addons.createTemplate(); setAddons(await context.host.addons.list()); }}>Create addon template</button>
+            <button
+              type="button"
+              className="styled-button"
+              onClick={onManageAddons}
+            >
+              Manage addons
+            </button>
           </div>
-          {addons.map((addon) => (
-            <div className="addon-row" key={addon.id}>
-              <span><strong>{addon.name}</strong><small>{addon.version}</small></span>
-              <Toggle checked={addon.enabled} onChange={async (enabled) => { await context.host.addons.setEnabled(addon.id, enabled); setAddons(await context.host.addons.list()); }} />
-              <button type="button" className="remove-button" onClick={async () => { await context.host.addons.remove(addon.id); setAddons(await context.host.addons.list()); }}>Remove</button>
-            </div>
-          ))}
-          {!addons.length && <p className="addon-empty">No addons installed</p>}
         </section>
         <section>
           <h2>About</h2>
@@ -185,12 +339,19 @@ export function SettingsView({ context }: { context: Context }) {
             <button
               type="button"
               className="styled-button"
-              onClick={() => void context.host.openUrl("https://github.com/Zileriel/command-z")}
+              onClick={() =>
+                void context.host.openUrl(
+                  "https://github.com/Zileriel/command-z",
+                )
+              }
             >
               Open repository
             </button>
           </div>
-          <div className="about-row"><span>Copyright</span><span>All rights reserved</span></div>
+          <div className="about-row">
+            <span>Copyright</span>
+            <span>All rights reserved</span>
+          </div>
         </section>
       </div>
     </div>

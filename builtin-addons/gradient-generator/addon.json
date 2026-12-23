@@ -1,0 +1,23 @@
+{
+  "id": "gradient-generator",
+  "name": "Gradient Generator",
+  "version": "1.0.0",
+  "description": "Create CSS gradients.",
+  "category": "Design",
+  "builtin": true,
+  "enabled": false,
+  "icon": "icon.svg",
+  "commands": [
+    {
+      "id": "gradient",
+      "name": "Gradient Generator",
+      "description": "Create a CSS gradient",
+      "prefix": "",
+      "priority": 82,
+      "category": "Design",
+      "match": "gradient|gradients",
+      "view": "view.tsx"
+    }
+  ],
+  "view": "view.tsx"
+}

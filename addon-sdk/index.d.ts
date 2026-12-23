@@ -34,3 +34,22 @@ export function defineAddon(
   manifest: AddonManifest,
   commands: AddonCommand[],
 ): void;
+
+export type AddonReactComponent = (
+  props: Record<string, unknown>,
+) => unknown;
+
+export interface AddonViewProps {
+  addonId: string;
+  addonName: string;
+  host: unknown;
+  refresh: () => void;
+}
+
+export function createAddonView(
+  view: (props: AddonViewProps) => unknown,
+): void;
+
+export function defineView(
+  view: (props: AddonViewProps) => unknown,
+): void;
