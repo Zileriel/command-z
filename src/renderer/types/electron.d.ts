@@ -1,6 +1,7 @@
 interface Window {
   electronAPI: {
-    run: (id: string, input: string) => Promise<void>;
+    copy: (text: string) => Promise<void>;
+    openUrl: (url: string) => Promise<void>;
     hide: () => Promise<void>;
     onShown: (listener: () => void) => () => void;
   };

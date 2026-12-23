@@ -1,8 +1,9 @@
 import { contextBridge, ipcRenderer } from "electron";
 
 contextBridge.exposeInMainWorld("electronAPI", {
-  run: (id: string, input: string) =>
-    ipcRenderer.invoke("run", id, input) as Promise<void>,
+  copy: (text: string) => ipcRenderer.invoke("copy", text) as Promise<void>,
+  openUrl: (url: string) =>
+    ipcRenderer.invoke("open-url", url) as Promise<void>,
   hide: () => ipcRenderer.invoke("hide") as Promise<void>,
   onShown: (listener: () => void) => {
     const handler = () => listener();

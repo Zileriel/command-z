@@ -14,7 +14,8 @@
 - [ ] Command registry, priority, prefixes, fallback
 - [ ] Calculator parser
 - [ ] Detection rules for calculator, URL, common shell tools
-- [ ] Addon override of web fallback; icon inheritance
+- [ ] Addon override of web fallback
+- [ ] Icon inheritance and extension API (written, not yet verified)
 
 ## Phase 2: desktop shell (first version written, not yet run)
 

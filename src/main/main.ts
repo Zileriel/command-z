@@ -9,7 +9,6 @@ import {
   shell,
   Tray,
 } from "electron";
-import { calculate } from "../core/calculator.ts";
 import path from "node:path";
 
 let window: BrowserWindow;
@@ -64,24 +63,13 @@ function show(): void {
 const toggle = () => (window.isVisible() ? window.hide() : show());
 
 ipcMain.handle("hide", () => window.hide());
-ipcMain.handle("run", async (_event, id: string, input: string) => {
-  if (id === "calc") {
-    const value = calculate(input);
-    if (value === null) return;
-    clipboard.writeText(String(value));
-  } else if (id === "url") {
-    const url = new URL(
-      /^https?:\/\//i.test(input) ? input : `https://${input}`,
-    );
+
+ipcMain.handle("copy", (_event, text: string) => clipboard.writeText(text));
+ipcMain.handle("open-url", async (_event, value: string) => {
+  const url = new URL(value);
+  if (url.protocol === "http:" || url.protocol === "https:") {
     await shell.openExternal(url.href);
-  } else if (id === "web") {
-    await shell.openExternal(
-      `https://www.google.com/search?q=${encodeURIComponent(input)}`,
-    );
-  } else {
-    return;
   }
-  window.hide();
 });
 
 if (!app.requestSingleInstanceLock()) {
