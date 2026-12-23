@@ -1,6 +1,6 @@
 import { app, shell } from "electron";
 import { execFile, spawn } from "node:child_process";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import type { AppInfo } from "../../sdk/";
@@ -18,6 +18,8 @@ const { platform, env } = process;
 interface Entry {
   name: string;
   file: string;
+  iconSource?: string;
+  target?: string;
   owns?: (proc: Proc) => boolean;
 }
 
@@ -60,15 +62,17 @@ async function read(file: string): Promise<Entry | null> {
     const name = path.basename(file, ".lnk");
     if (/uninstall/i.test(name)) return null;
     let target = "";
+    let iconSource = file;
     try {
-      target = path.win32
-        .basename(shell.readShortcutLink(file).target)
-        .toLowerCase();
+      const link = shell.readShortcutLink(file);
+      target = link.target;
+      iconSource = link.target || link.icon || file;
     } catch {}
-    const owns = target.endsWith(".exe")
-      ? (p: Proc) => p.command.toLowerCase() === target
+    const executable = path.win32.basename(target).toLowerCase();
+    const owns = executable.endsWith(".exe")
+      ? (p: Proc) => path.win32.basename(p.command).toLowerCase() === executable
       : undefined;
-    return { name, file, owns };
+    return { name, file, iconSource, target, owns };
   }
   if (platform === "darwin") {
     const prefix = `${file}/Contents/MacOS/`;
@@ -84,7 +88,26 @@ async function read(file: string): Promise<Entry | null> {
   const owns = bin
     ? (p: Proc) => path.basename(p.command.split(" ")[0]) === bin
     : undefined;
-  return { name: data.name, file, owns };
+  let iconSource: string | undefined;
+  if (data.icon) {
+    if (data.icon.startsWith("/")) iconSource = data.icon;
+    else {
+      const candidates = [
+        path.join("/usr/share/pixmaps", `${data.icon}.png`),
+        path.join("/usr/share/pixmaps", `${data.icon}.svg`),
+        path.join("/usr/share/icons/hicolor/256x256/apps", `${data.icon}.png`),
+        path.join("/usr/share/icons/hicolor/128x128/apps", `${data.icon}.png`),
+        path.join("/usr/share/icons/hicolor/64x64/apps", `${data.icon}.png`),
+      ];
+      for (const candidate of candidates) {
+        if (await stat(candidate).then(() => true).catch(() => false)) {
+          iconSource = candidate;
+          break;
+        }
+      }
+    }
+  }
+  return { name: data.name, file, iconSource, owns };
 }
 
 async function processes(): Promise<Proc[]> {
@@ -123,8 +146,15 @@ export function createAppManager() {
     const running = await processes().catch(() => []);
     return Promise.all(
       [...entries.values()].map(async (e) => {
-        if (platform !== "linux" && !icons.has(e.file)) {
-          const image = await app.getFileIcon(e.file).catch(() => null);
+        if (!icons.has(e.file)) {
+          const source = e.iconSource ?? e.file;
+          const exists =
+            platform === "linux"
+              ? await stat(source).then(() => true).catch(() => false)
+              : true;
+          const image = exists
+            ? await app.getFileIcon(source, { size: "large" }).catch(() => null)
+            : null;
           if (image) icons.set(e.file, image.toDataURL());
         }
         return {
@@ -150,13 +180,30 @@ export function createAppManager() {
     if (error) throw new Error(error);
   };
 
+  const launchAdmin = async (id: string) => {
+    const entry = entries.get(id);
+    if (!entry) return;
+    if (platform === "win32" && entry.target) {
+      const target = entry.target.replace(/'/g, "''");
+      spawn(
+        "powershell.exe",
+        ["-NoLogo", "-NoProfile", "-Command", `Start-Process -FilePath '${target}' -Verb RunAs`],
+        { detached: true, windowsHide: true, stdio: "ignore" },
+      ).unref();
+      return;
+    }
+    await launch(id);
+  };
+
   const terminate = async (id: string) => {
     const owns = entries.get(id)?.owns;
     if (!owns) return;
     for (const { pid } of (await processes()).filter(owns)) {
       try {
         if (platform === "win32")
-          await exec("taskkill", ["/pid", String(pid), "/t"]);
+          await exec("taskkill", ["/pid", String(pid), "/t", "/f"], {
+            windowsHide: true,
+          });
         else process.kill(pid, "SIGTERM");
       } catch (error) {
         console.error(error);
@@ -164,5 +211,5 @@ export function createAppManager() {
     }
   };
 
-  return { list, launch, terminate };
+  return { list, launch, launchAdmin, terminate };
 }

@@ -8,15 +8,24 @@ contextBridge.exposeInMainWorld("electronAPI", {
     setEnabled: (id: string, enabled: boolean) =>
       ipcRenderer.invoke("addons-set-enabled", id, enabled),
     remove: (id: string) => ipcRenderer.invoke("addons-remove", id),
+    readScreen: (id: string) => ipcRenderer.invoke("addons-read-screen", id),
   },
   settings: {
     getAll: () => ipcRenderer.invoke("settings-get-all"),
     set: (key: string, value: unknown) =>
       ipcRenderer.invoke("settings-set", key, value),
+    startCapture: () => ipcRenderer.invoke("shortcut-capture-start"),
+    stopCapture: () => ipcRenderer.invoke("shortcut-capture-stop"),
+    onCaptured: (listener: (shortcut: string) => void) => {
+      const handler = (_event: unknown, shortcut: string) => listener(shortcut);
+      ipcRenderer.on("shortcut-captured", handler);
+      return () => ipcRenderer.removeListener("shortcut-captured", handler);
+    },
   },
   apps: {
     refresh: () => ipcRenderer.invoke("apps-refresh"),
     launch: (id: string) => ipcRenderer.invoke("app-launch", id),
+    launchAdmin: (id: string) => ipcRenderer.invoke("app-launch-admin", id),
     terminate: (id: string) => ipcRenderer.invoke("app-terminate", id),
     onUpdate: (listener: (apps: AppInfo[]) => void) => {
       const handler = (_event: unknown, apps: AppInfo[]) => listener(apps);
@@ -27,8 +36,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
     },
   },
   shell: {
-    start: (command: string) => ipcRenderer.invoke("shell-start", command),
+    start: (command: string, cwd?: string) => ipcRenderer.invoke("shell-start", command, cwd),
     stop: () => ipcRenderer.invoke("shell-stop"),
+    write: (text: string) => ipcRenderer.invoke("shell-write", text),
     onUpdate: (listener: (job: ShellJob) => void) => {
       const handler = (_event: unknown, job: ShellJob) => listener(job);
       ipcRenderer.on("shell-update", handler);

@@ -1,353 +1,367 @@
-import { useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
+import { LuChevronLeft, LuSearch, LuSettings, LuX } from "react-icons/lu";
 import { Registry } from "../core/command-registry.ts";
 import { extensions } from "../extensions/index.ts";
-import type { ReactNode } from "react";
-import type { AddonInfo } from "../sdk/index.ts";
+import type { AddonInfo, Command, Context, Item } from "../sdk/index.ts";
+import { settings as settingsExtension } from "../extensions/settings/index.ts";
+import { SettingsView } from "./views/SettingsView.tsx";
 
 const registry = new Registry();
-extensions.forEach((e) => registry.register(e));
-
-interface SettingField {
-  key: string;
-  label: string;
-  type: "toggle" | "dropdown" | "range" | "text";
-  options?: string[];
-  min?: number;
-  max?: number;
-  children?: SettingField[];
-}
-
-const settingSections: {
-  title: string;
-  fields: SettingField[];
-}[] = [
-  {
-    title: "General",
-    fields: [
-      {
-        key: "activationShortcut",
-        label: "Activation shortcut",
-        type: "text",
-        children: [
-          { key: "lowLevelHook", label: "Use low-level keyboard hook", type: "toggle" },
-          { key: "ignoreFullscreen", label: "Ignore shortcut in fullscreen mode", type: "toggle" },
-        ],
-      },
-      {
-        key: "returnHome",
-        label: "Return home after closing",
-        type: "dropdown",
-        options: ["Last search", "Empty search", "Do not return"],
-      },
-      { key: "keepSearchText", label: "Keep search text when reopened", type: "toggle" },
-      { key: "selectSearchText", label: "Select search text when opened", type: "toggle" },
-      { key: "showTray", label: "Show command palette in system tray", type: "toggle" },
-      { key: "autostart", label: "Start automatically at login", type: "toggle" },
-    ],
-  },
-  {
-    title: "Personalization",
-    fields: [
-      {
-        key: "theme",
-        label: "Theme mode",
-        type: "dropdown",
-        options: ["Dark", "Light", "System"],
-      },
-      { key: "opacity", label: "Opacity", type: "range", min: 70, max: 100 },
-      {
-        key: "background",
-        label: "Background",
-        type: "dropdown",
-        options: ["System", "Black", "Blue", "Gray"],
-      },
-      {
-        key: "compactSearch",
-        label: "Open with a compact search box",
-        type: "toggle",
-        children: [
-          { key: "verticalPosition", label: "Vertical search box position", type: "range", min: 10, max: 40 },
-        ],
-      },
-      {
-        key: "openMonitor",
-        label: "Open command palette on",
-        type: "dropdown",
-        options: [
-          "Monitor with mouse cursor",
-          "Primary monitor",
-          "Monitor with focused window",
-          "Last position",
-          "Don't move",
-        ],
-      },
-    ],
-  },
-];
-
-function Field({
-  field,
-  value,
-  values,
-  onChange,
-}: {
-  field: SettingField;
-  value: unknown;
-  values: Record<string, unknown>;
-  onChange: (key: string, value: unknown) => void;
-}) {
-  let control: ReactNode;
-  if (field.type === "toggle") {
-    control = (
-      <input
-        type="checkbox"
-        checked={Boolean(value)}
-        onChange={(event) => onChange(field.key, event.target.checked)}
-      />
-    );
-  } else if (field.type === "dropdown") {
-    control = (
-      <select
-        value={String(value ?? "")}
-        onChange={(event) => onChange(field.key, event.target.value)}
-      >
-        {field.options?.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    );
-  } else if (field.type === "range") {
-    control = (
-      <input
-        type="range"
-        min={field.min}
-        max={field.max}
-        value={Number(value)}
-        onChange={(event) => onChange(field.key, Number(event.target.value))}
-      />
-    );
-  } else {
-    control = (
-      <input
-        type="text"
-        value={String(value ?? "")}
-        onChange={(event) => onChange(field.key, event.target.value)}
-      />
-    );
-  }
-  return (
-    <div className="setting-field">
-      <label>
-        <span>{field.label}</span>
-        {control}
-      </label>
-      {field.children?.map((child) => (
-        <Field
-          key={child.key}
-          field={child}
-          value={values[child.key]}
-          values={values}
-          onChange={onChange}
-        />
-      ))}
-    </div>
-  );
-}
+extensions.forEach((extension) => registry.register(extension));
 
 export default function Palette() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const [, setVersion] = useState(0);
-  const [screen, setScreen] = useState<"settings" | null>(null);
-  const [values, setValues] = useState<Record<string, unknown>>({});
+  const [activeView, setActiveView] = useState<ReactNode | null>(null);
   const [addons, setAddons] = useState<AddonInfo[]>([]);
+  const [activeCommand, setActiveCommand] = useState<Command | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const host = window.electronAPI;
-  const refresh = () => {
-    setSelected(0);
-    setVersion((v) => v + 1);
-  };
-  const items = registry.resolve(query).flatMap(({ command, input }) =>
-    command.results(input, { host, refresh }).map((item) => ({
-      ...item,
-      key: `${command.id}:${item.key}`,
-      icon: item.icon ?? command.icon,
-    })),
-  );
+  const refresh = () => setVersion((value) => value + 1);
+  const context: Context = { host, refresh };
+
+  const resolved = registry.resolve(query);
+  const effectiveCommand = activeCommand;
+  const inlineView = activeView;
+  const EffectiveIcon =
+    effectiveCommand?.id === "settings.open" ||
+    effectiveCommand?.name === "Settings"
+      ? LuSettings
+      : effectiveCommand?.icon;
+
+  let items: Item[];
+  if (!query.trim()) {
+    items = registry.resolve("").filter(({ command }) => !command.hiddenOnHome).map(({ command }) => ({
+      key: command.id,
+      commandId: command.id,
+      title: command.name,
+      subtitle: command.category ?? command.id.split(".")[0],
+      icon: command.icon,
+      prefix: command.prefix,
+    }));
+    items.push(
+      ...addons
+        .filter((addon) => addon.enabled)
+        .flatMap((addon) =>
+          addon.commands.map((command) => ({
+            key: `addon:${addon.id}:${command.id}`,
+            title: command.name,
+            subtitle: command.description ?? addon.name,
+            prefix: command.prefix,
+            run: addon.screen
+              ? async () => {
+                  const html = await host.addons.readScreen(addon.id);
+                  if (html) {
+                    setActiveView(
+                      <iframe
+                        title={addon.name}
+                        className="addon-screen"
+                        sandbox=""
+                        srcDoc={html}
+                      />,
+                    );
+                  }
+                }
+              : undefined,
+          })),
+        ),
+    );
+  } else {
+    items = resolved.flatMap(({ command, input }) => {
+      const produced = command.results(input, context);
+      const commandItems: Item[] = produced.map((item) => ({
+        ...item,
+        key: `${command.id}:${item.key}`,
+        icon: item.icon ?? command.icon,
+        prefix: item.prefix ?? command.prefix,
+      }));
+      if (!produced.length && command.view) {
+        commandItems.push({
+          key: `${command.id}:open`,
+          title: command.name,
+          subtitle: input,
+          icon: command.icon,
+          run: () => {
+            setActiveCommand(command);
+            setQuery(input);
+            setActiveView(command.view ? command.view(input, context) : null);
+          },
+        } as Item);
+      }
+      return commandItems;
+    });
+  }
 
   useEffect(() => {
-    const stops = extensions.map((e) =>
-      e.subscribe?.(window.electronAPI, () => setVersion((v) => v + 1)),
+    const stops = extensions.map((extension) =>
+      extension.subscribe?.(host, () => setVersion((value) => value + 1)),
     );
     return () => stops.forEach((stop) => stop?.());
-  }, []);
+  }, [host]);
 
   useEffect(
     () =>
-      window.electronAPI.onShown(() => {
-        setQuery("");
+      host.onShown(async () => {
+        const values = await host.settings.getAll();
         setSelected(0);
-        setScreen(null);
-        inputRef.current?.focus();
+        if (values.returnHome === "Home") {
+          setActiveView(null);
+          setActiveCommand(null);
+          setQuery("");
+        } else if (values.returnHome === "Last search" && activeCommand) {
+          setQuery(query);
+        } else if (!values.keepSearchText) {
+          setActiveView(null);
+          setActiveCommand(null);
+          setQuery("");
+        }
+        if (values.selectSearchText) inputRef.current?.select();
+        else inputRef.current?.focus();
+        applyAppearance(values);
       }),
-    [],
+    [host, activeCommand, query],
   );
 
   useEffect(() => {
-    if (screen === "settings") {
-      void host.settings.getAll().then(setValues);
-      void host.addons.list().then(setAddons);
-    }
-  }, [screen, host]);
-  useEffect(() => {
-    document.documentElement.style.setProperty(
-      "--palette-opacity",
-      String(Number(values.opacity || 96) / 100),
-    );
-  }, [values.opacity]);
+    void host.settings.getAll().then(applyAppearance);
+    void host.addons.list().then(setAddons);
+  }, [host]);
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      if (screen) {
-        setScreen(null);
+  const activateItem = (index: number) => {
+    const item = items[index];
+    if (!item) return;
+    if (!query.trim()) {
+      const command = registry.resolve("")
+        .filter(({ command: registered }) => !registered.hiddenOnHome)
+        .find(({ command: registered }) => registered.id === item.commandId)?.command
+        ?? registry.resolve("").find(({ command: registered }) => registered.id === item.commandId)?.command;
+      if (command?.view) {
+        setActiveCommand(command);
+        setActiveView(command.view("", context));
+        return;
+      }
+      if (command?.prefix) {
+        setActiveCommand(command);
+        setQuery("");
+        setSelected(0);
+        return;
+      }
+    }
+    void item.run?.();
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape") {
+      if (inlineView || activeView) {
+        setActiveView(null);
+        setActiveCommand(null);
+        setQuery("");
       } else {
         void host.hide();
       }
     }
-    if (e.key === "Enter" && items[selected]?.view) {
-      setScreen(items[selected].view ?? null);
-    } else if (e.key === "Enter") {
-      void items[selected]?.run?.();
-    }
-    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (event.key === "Enter" && !inlineView && !activeCommand) activateItem(selected);
+    const step =
+      event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (step && items.length) {
-      e.preventDefault();
-      setSelected((selected + step + items.length) % items.length);
+      event.preventDefault();
+      setSelected((current) => (current + step + items.length) % items.length);
     }
   };
-
-  const updateSetting = (key: string, value: unknown) => {
-    setValues((current) => ({ ...current, [key]: value }));
-    void host.settings.set(key, value);
-  };
-
-  if (screen === "settings") {
-    return (
-      <main className="palette settings-screen">
-        <header>
-          <button type="button" onClick={() => setScreen(null)}>
-            Back
-          </button>
-          <strong>Settings</strong>
-        </header>
-        <div className="settings-content">
-          {settingSections.map((section) => (
-            <section key={section.title}>
-              <h2>{section.title}</h2>
-              {section.fields.map((field) => (
-                <Field
-                  key={field.key}
-                  field={field}
-                  value={values[field.key]}
-                  values={values}
-                  onChange={updateSetting}
-                />
-              ))}
-            </section>
-          ))}
-          <section>
-            <h2>Addons</h2>
-            <button
-              type="button"
-              onClick={async () => {
-                await host.addons.install();
-                setAddons(await host.addons.list());
-              }}
-            >
-              Install addon folder
-            </button>
-            {addons.map((addon) => (
-              <div className="addon-row" key={addon.id}>
-                <span>
-                  <strong>{addon.name}</strong>
-                  <small>{addon.version}</small>
-                </span>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={addon.enabled}
-                    onChange={async (event) => {
-                      await host.addons.setEnabled(addon.id, event.target.checked);
-                      setAddons(await host.addons.list());
-                    }}
-                  />
-                  Enabled
-                </label>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await host.addons.remove(addon.id);
-                    setAddons(await host.addons.list());
-                  }}
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-            {!addons.length && <p className="addon-empty">No addons installed</p>}
-          </section>
-          <section>
-            <h2>About</h2>
-            <div className="about-row"><span>Command-Z</span><span>Version 0.1.0</span></div>
-            <div className="about-row"><span>Copyright</span><span>All rights reserved</span></div>
-            <button type="button" onClick={() => void host.openUrl("https://github.com/Zileriel/command-z")}>Repository</button>
-          </section>
-        </div>
-      </main>
-    );
-  }
 
   return (
     <main className="palette">
-      <input
-        ref={inputRef}
-        autoFocus
-        value={query}
-        placeholder="Type a command…"
-        onKeyDown={onKeyDown}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setSelected(0);
-        }}
-      />
-      <ul>
-        {items.map(({ key, icon: Icon, image, title, subtitle, run, view }, i) => (
-          <li
-            key={key}
-            className={i === selected ? "selected" : ""}
-            ref={
-              i === selected
-                ? (el) => el?.scrollIntoView({ block: "nearest" })
-                : undefined
+      <div className="search-row">
+        {effectiveCommand ? (
+          <>
+            <button
+              type="button"
+              className="search-back"
+              aria-label="Back"
+              onClick={() => {
+                setActiveView(null);
+                setActiveCommand(null);
+                setQuery("");
+                inputRef.current?.focus();
+              }}
+            >
+              <LuChevronLeft />
+            </button>
+            <span className="search-command-icon">
+              {EffectiveIcon && <EffectiveIcon />}
+            </span>
+          </>
+        ) : (
+          <span className="search-icon">
+            <LuSearch />
+          </span>
+        )}
+        <input
+          ref={inputRef}
+          autoFocus
+          value={query}
+          placeholder={effectiveCommand?.name ?? "Search commands..."}
+          onKeyDown={onKeyDown}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (activeCommand?.prefix) {
+              setQuery(next.startsWith(activeCommand.prefix)
+                ? next.slice(activeCommand.prefix.length).trimStart()
+                : next);
+              setSelected(0);
+              setActiveView(
+                activeCommand.view
+                  ? activeCommand.view(
+                      next.startsWith(activeCommand.prefix)
+                        ? next.slice(activeCommand.prefix.length).trimStart()
+                        : next,
+                      context,
+                    )
+                  : null,
+              );
+              return;
             }
-            onMouseDown={(e) => e.preventDefault()}
+            const prefixes = [...registry.resolve(next).flatMap(({ command }) => command.prefix ? [command.prefix] : [])]
+              .filter((prefix, index, all) => all.indexOf(prefix) === index)
+              .sort((a, b) => b.length - a.length);
+            const prefix = prefixes.find((value) => next.startsWith(value));
+            if (prefix) {
+              const command = [...registry.resolve(next)].find(({ command }) => command.prefix === prefix)?.command;
+              if (command) {
+                setActiveCommand(command);
+                setQuery(next.slice(prefix.length).trimStart());
+                setSelected(0);
+                setActiveView(
+                  command.view
+                    ? command.view(next.slice(prefix.length).trimStart(), context)
+                    : null,
+                );
+                return;
+              }
+            }
+            setQuery(next);
+            setSelected(0);
+            setActiveView(null);
+            setActiveCommand(null);
+          }}
+        />
+        {query && (
+          <button
+            type="button"
+            className="search-clear"
+            aria-label="Clear"
             onClick={() => {
-              if (view) setScreen(view);
-              else void run?.();
+              setQuery("");
+              setActiveView(null);
+              setActiveCommand(null);
+              inputRef.current?.focus();
             }}
           >
-            {image ? (
-              <img src={image} alt="" width={20} height={20} />
-            ) : (
-              Icon && <Icon />
-            )}
-            <span>{title}</span>
-            <small>{subtitle}</small>
-          </li>
-        ))}
-      </ul>
+            <LuX />
+          </button>
+        )}
+      </div>
+      {inlineView ? (
+        <div className="inline-view">{inlineView}</div>
+      ) : (
+        <ul className="result-list">
+          {items.map(
+            ({ key, icon: Icon, image, title, subtitle, prefix }, index) => (
+              <li
+                key={key}
+                className={index === selected ? "selected" : ""}
+                ref={
+                  index === selected
+                    ? (element) =>
+                        element?.scrollIntoView({ block: "nearest" })
+                    : undefined
+                }
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  setSelected(index);
+                  activateItem(index);
+                }}
+              >
+                <span className="result-icon">
+                  {image ? (
+                    <img src={image} alt="" width={24} height={24} />
+                  ) : (
+                    Icon && <Icon />
+                  )}
+                </span>
+                <span className="result-copy">
+                  <span className="result-title">{title}</span>
+                  {subtitle && <small>{subtitle}</small>}
+                </span>
+                {prefix && <kbd className="result-prefix">{prefix}</kbd>}
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+      {(effectiveCommand || inlineView) ? (
+        <footer className="palette-footer">
+          {effectiveCommand?.id === "apps.launch" ? (
+            <>
+              <span><kbd>Enter</kbd> Run</span>
+              <span><kbd>Ctrl</kbd><kbd>Enter</kbd> Run as administrator</span>
+            </>
+          ) : effectiveCommand?.id === "calculator.calculate" ? (
+            <>
+              <span><kbd>Enter</kbd> Copy</span>
+              <span><kbd>Esc</kbd> Back</span>
+            </>
+          ) : effectiveCommand?.id === "terminal.run" ? (
+            <>
+              <span><kbd>Enter</kbd> Run</span>
+              <span><kbd>Esc</kbd> Back</span>
+            </>
+          ) : effectiveCommand?.id === "settings.open" ? (
+            <span><kbd>Esc</kbd> Back</span>
+          ) : (
+            <>
+              <span><kbd>Enter</kbd> Open</span>
+              <span><kbd>Esc</kbd> Back</span>
+            </>
+          )}
+        </footer>
+      ) : (
+        <footer className="palette-footer home-footer">
+          <button
+            type="button"
+            className="footer-settings"
+            onClick={() => {
+              const command = settingsExtension.commands[0];
+              const registered =
+                registry.resolve("").find(({ command: item }) => item.id === "settings.open")?.command ??
+                command;
+              setActiveCommand(registered);
+              setQuery("");
+              setActiveView(createElement(SettingsView, { context }));
+            }}
+          >
+            <LuSettings />
+            Settings
+          </button>
+        </footer>
+      )}
     </main>
+  );
+}
+
+function applyAppearance(values: Record<string, unknown>): void {
+  const theme = String(values.theme ?? "Dark");
+  const background = String(values.background ?? "System");
+  document.documentElement.dataset.theme = theme.toLowerCase();
+  document.documentElement.dataset.background =
+    background.toLowerCase();
+  document.documentElement.style.setProperty(
+    "--palette-opacity",
+    String(Number(values.opacity || 96) / 100),
+  );
+  document.documentElement.classList.toggle(
+    "compact-palette",
+    Boolean(values.compactSearch),
   );
 }

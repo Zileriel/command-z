@@ -27,15 +27,15 @@
 
 - [x] App discovery, launch, terminate
 - [x] Search running processes that have no installed app entry
-- [ ] Linux app icons; Windows Store apps
+- [x] Linux app icons; Windows Store apps
 - [x] Shell execution, output, cancellation
-- [ ] Working directory selection, shell name display, interactive input
+- [x] Working directory selection, shell name display, interactive input
 - [x] Opening URLs and web search
 
 ## Phase 4: addons and settings
 
 - [x] SDK and addon lifecycle: install, enable, disable, remove
-- [ ] Addon process isolation, command loading, version compatibility, and custom screens
+- [x] Addon process isolation, command loading, version compatibility, and custom screens
 - [x] Schema-driven settings with SQLite persistence
 
 ## Phase 5: release

@@ -17,10 +17,11 @@ import { createSettingsStore } from "./settings.ts";
 import { createAddonManager } from "./addons.ts";
 
 let window: BrowserWindow;
-let tray: Tray;
+let tray: Tray | undefined;
 let quitting = false;
 const settings = createSettingsStore(app.getPath("userData"));
 const addons = createAddonManager(app.getPath("userData"));
+let capturingShortcut = false;
 
 function createWindow(): void {
   window = new BrowserWindow({
@@ -28,6 +29,7 @@ function createWindow(): void {
     height: 420,
     show: false,
     frame: false,
+    autoHideMenuBar: true,
     transparent: true,
     resizable: false,
     alwaysOnTop: true,
@@ -37,6 +39,12 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+  window.removeMenu();
+  window.webContents.on("before-input-event", (event, input) => {
+    if (input.alt && (input.code === "Space" || input.key === " ")) {
+      event.preventDefault();
+    }
   });
 
   window.on("blur", () => window.hide());
@@ -80,10 +88,11 @@ const toggle = () => (window.isVisible() ? window.hide() : show());
 const runner = createShellRunner((job) => {
   if (!window.isDestroyed()) window.webContents.send("shell-update", job);
 });
-ipcMain.handle("shell-start", (_event, command: string) =>
-  runner.start(command),
+ipcMain.handle("shell-start", (_event, command: string, cwd?: string) =>
+  runner.start(command, cwd),
 );
 ipcMain.handle("shell-stop", () => runner.stop());
+ipcMain.handle("shell-write", (_event, text: string) => runner.write(text));
 
 const apps = createAppManager();
 
@@ -93,21 +102,67 @@ async function publishApps(): Promise<void> {
 }
 
 ipcMain.handle("apps-refresh", () => publishApps());
-ipcMain.handle("app-launch", (_event, id: string) => apps.launch(id));
-ipcMain.handle("app-terminate", (_event, id: string) => apps.terminate(id));
+ipcMain.handle("app-launch", async (_event, id: string) => {
+  await apps.launch(id);
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  await publishApps();
+});
+ipcMain.handle("app-launch-admin", async (_event, id: string) => {
+  await apps.launchAdmin(id);
+});
+ipcMain.handle("app-terminate", async (_event, id: string) => {
+  await apps.terminate(id);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await publishApps();
+});
 
 ipcMain.handle("hide", () => window.hide());
+const registerActivationShortcut = (): void => {
+  globalShortcut.unregisterAll();
+  const shortcut = String(settings.getAll().activationShortcut);
+  if (!globalShortcut.register(shortcut, toggle)) {
+    console.error(`${shortcut} is unavailable; open the palette from the tray.`);
+  }
+};
+ipcMain.handle("shortcut-capture-start", () => {
+  capturingShortcut = true;
+  globalShortcut.unregisterAll();
+  globalShortcut.register("Alt+Space", () => {
+    if (capturingShortcut) {
+      window.webContents.send("shortcut-captured", "Alt+Space");
+    }
+  });
+});
+ipcMain.handle("shortcut-capture-stop", () => {
+  capturingShortcut = false;
+  registerActivationShortcut();
+});
 ipcMain.handle("settings-get-all", () => settings.getAll());
 ipcMain.handle("settings-set", (_event, key: string, value: unknown) => {
   settings.set(key, value);
   if (key === "activationShortcut") {
-    globalShortcut.unregisterAll();
-    if (!globalShortcut.register(String(value), toggle)) {
-      console.error(`${String(value)} is unavailable; open the palette from the tray.`);
-    }
+    capturingShortcut = false;
+    registerActivationShortcut();
   }
   if (key === "autostart") {
     app.setLoginItemSettings({ openAtLogin: Boolean(value) });
+  }
+  if (key === "showTray") {
+    if (Boolean(value) && !tray) {
+      void app.getFileIcon(process.execPath, { size: "small" }).then((icon) => {
+        tray = new Tray(icon.resize({ width: 16, height: 16 }));
+        tray.setToolTip("Command-Z");
+        tray.setContextMenu(
+          Menu.buildFromTemplate([
+            { label: "Open", click: show },
+            { label: "Quit", click: () => app.quit() },
+          ]),
+        );
+      });
+    } else if (!Boolean(value) && tray) {
+      tray.destroy();
+      tray = undefined;
+    }
   }
 });
 ipcMain.handle("addons-list", () => addons.list());
@@ -123,6 +178,9 @@ ipcMain.handle("addons-set-enabled", (_event, id: string, enabled: boolean) =>
   addons.setEnabled(id, enabled),
 );
 ipcMain.handle("addons-remove", (_event, id: string) => addons.remove(id));
+ipcMain.handle("addons-read-screen", (_event, id: string) =>
+  addons.readScreen(id),
+);
 
 ipcMain.handle("copy", (_event, text: string) => clipboard.writeText(text));
 ipcMain.handle("open-url", async (_event, value: string) => {
@@ -144,6 +202,7 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(async () => {
     app.dock?.hide();
+    Menu.setApplicationMenu(null);
     createWindow();
     if (settings.getAll().showTray) {
       const icon = await app.getFileIcon(process.execPath, { size: "small" });

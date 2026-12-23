@@ -20,7 +20,6 @@ export class Registry {
     const all = [...this.commands.values()];
     if (!text) {
       return all
-        .filter((c) => c.matchEmpty)
         .sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id))
         .map((command) => ({ command, input: "" }));
     }
@@ -32,7 +31,12 @@ export class Registry {
     let found = prefix
       ? all.filter((c) => c.prefix === prefix)
       : all.filter((c) => !c.fallback && matches(c, input));
-    if (!found.length) found = all.filter((c) => c.fallback);
+    if (!prefix) {
+      const fallbacks = all.filter((c) => c.fallback);
+      found = [...found, ...fallbacks.filter((fallback) =>
+        !found.some((command) => command.id === fallback.id),
+      )];
+    }
     return found
       .sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id))
       .map((command) => ({ command, input }));

@@ -12,7 +12,9 @@ const link = (
   results: (input, { host }) => [
     {
       key: "open",
-      title: command.name,
+      title: DOMAIN.test(input)
+        ? "Open in default browser"
+        : "Search the web",
       subtitle: input,
       run: async () => {
         await host.openUrl(toUrl(input));
@@ -29,22 +31,20 @@ export const web: Extension = {
   commands: [
     link(
       {
-        id: "open",
-        name: "Open in default browser",
-        priority: 80,
-        match: (s) => DOMAIN.test(s),
-      },
-      (s) => (/^https?:\/\//i.test(s) ? s : `https://${s}`),
-    ),
-    link(
-      {
         id: "search",
         name: "Search the Web",
         icon: LuSearch,
-        priority: 0,
+        prefix: "??",
+        priority: 80,
+        match: (s) => DOMAIN.test(s),
         fallback: true,
       },
-      (s) => `https://www.google.com/search?q=${encodeURIComponent(s)}`,
+      (s) =>
+        DOMAIN.test(s)
+          ? /^https?:\/\//i.test(s)
+            ? s
+            : `https://${s}`
+          : `https://www.google.com/search?q=${encodeURIComponent(s)}`,
     ),
   ],
 };

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { IconType } from "react-icons";
 
 export interface ShellJob {
@@ -5,6 +6,9 @@ export interface ShellJob {
   output: string;
   running: boolean;
   code: number | null;
+  shell: string;
+  cwd: string;
+  history: string[];
 }
 
 export interface AppInfo {
@@ -21,6 +25,8 @@ export interface AddonInfo {
   version: string;
   enabled: boolean;
   directory: string;
+  commands: { id: string; name: string; description?: string; prefix?: string }[];
+  screen?: string;
 }
 
 export interface Host {
@@ -30,22 +36,28 @@ export interface Host {
   settings: {
     getAll: () => Promise<Record<string, unknown>>;
     set: (key: string, value: unknown) => Promise<void>;
+    startCapture: () => Promise<void>;
+    stopCapture: () => Promise<void>;
+    onCaptured: (listener: (shortcut: string) => void) => () => void;
   };
   addons: {
     list: () => Promise<AddonInfo[]>;
     install: () => Promise<AddonInfo | null>;
     setEnabled: (id: string, enabled: boolean) => Promise<void>;
     remove: (id: string) => Promise<void>;
+    readScreen: (id: string) => Promise<string | null>;
   };
   apps: {
     refresh: () => Promise<void>;
     launch: (id: string) => Promise<void>;
+    launchAdmin: (id: string) => Promise<void>;
     terminate: (id: string) => Promise<void>;
     onUpdate: (listener: (apps: AppInfo[]) => void) => () => void;
   };
   shell: {
-    start: (command: string) => Promise<void>;
+    start: (command: string, cwd?: string) => Promise<void>;
     stop: () => Promise<void>;
+    write: (text: string) => Promise<void>;
     onUpdate: (listener: (job: ShellJob) => void) => () => void;
   };
 }
@@ -60,7 +72,8 @@ export interface Item {
   icon?: IconType;
   image?: string;
   run?: () => void | Promise<void>;
-  view?: "settings";
+  prefix?: string;
+  commandId?: string;
 }
 export interface Command {
   id: string;
@@ -71,8 +84,10 @@ export interface Command {
   prefix?: string;
   fallback?: boolean;
   matchEmpty?: boolean;
+  hiddenOnHome?: boolean;
   match?: (input: string) => boolean;
   results: (input: string, context: Context) => Item[];
+  view?: (input: string, context: Context) => ReactNode;
 }
 export interface Extension {
   id: string;

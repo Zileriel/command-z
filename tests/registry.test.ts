@@ -43,3 +43,80 @@ test("match-empty commands", () => {
   assert.equal(resolved.length, 1);
   assert.equal(resolved[0].input, "");
 });
+test("automatic and prefixed calculator input", () => {
+  assert.equal(calculate("2+2"), 4);
+  const r = new Registry();
+  r.register({
+    id: "calculator",
+    name: "Calculator",
+    icon: () => null,
+    commands: [
+      {
+        id: "calculate",
+        name: "Calculator",
+        prefix: "=",
+        priority: 90,
+        match: (input) => calculate(input) !== null,
+        results: () => [],
+      },
+    ],
+  });
+  assert.equal(r.resolve("2+2")[0].input, "2+2");
+  assert.equal(r.resolve("=2+2")[0].input, "2+2");
+});
+test("web search prefix", () => {
+  const r = new Registry();
+  r.register({
+    id: "web",
+    name: "Web",
+    icon: () => null,
+    commands: [
+      {
+        id: "search",
+        name: "Search the Web",
+        prefix: "??",
+        priority: 80,
+        fallback: true,
+        results: () => [],
+      },
+    ],
+  });
+  assert.equal(r.resolve("??league")[0].input, "league");
+  assert.equal(r.resolve("??league")[0].command.id, "web.search");
+});
+test("smart search includes fallback alongside matches", () => {
+  const r = new Registry();
+  r.register({
+    id: "apps",
+    name: "Apps",
+    icon: () => null,
+    commands: [
+      {
+        id: "search",
+        name: "Search apps",
+        priority: 75,
+        match: (input) => input === "league",
+        results: () => [],
+      },
+    ],
+  });
+  r.register({
+    id: "web",
+    name: "Web",
+    icon: () => null,
+    commands: [
+      {
+        id: "search",
+        name: "Search the web",
+        priority: 0,
+        fallback: true,
+        results: () => [],
+      },
+    ],
+  });
+  const resolved = r.resolve("league");
+  assert.deepEqual(resolved.map(({ command }) => command.id), [
+    "apps.search",
+    "web.search",
+  ]);
+});

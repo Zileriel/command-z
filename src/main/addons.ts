@@ -1,5 +1,6 @@
 import { cp, rm, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { utilityProcess } from "electron";
 import type { AddonInfo } from "../sdk/index.ts";
 
 interface Manifest {
@@ -7,10 +8,14 @@ interface Manifest {
   name: string;
   version: string;
   entry?: string;
+  screen?: string;
+  commands?: { id: string; name: string; description?: string; prefix?: string }[];
+  enabled?: boolean;
 }
 
 export function createAddonManager(directory: string) {
   const root = path.join(directory, "addons");
+  const processes = new Map<string, ReturnType<typeof utilityProcess.fork>>();
 
   const list = async (): Promise<AddonInfo[]> => {
     await mkdir(root, { recursive: true });
@@ -29,7 +34,15 @@ export function createAddonManager(directory: string) {
           version: manifest.version,
           enabled: manifest.enabled !== false,
           directory: dir,
+          commands: manifest.commands ?? [],
+          screen: manifest.screen,
         });
+        if (manifest.enabled !== false && manifest.entry && !processes.has(manifest.id)) {
+          const entry = path.join(dir, manifest.entry);
+          const process = utilityProcess.fork(entry, [], { cwd: dir, stdio: "ignore" });
+          process.once("exit", () => processes.delete(manifest.id));
+          processes.set(manifest.id, process);
+        }
       } catch {}
     }
     return addons.sort((a, b) => a.name.localeCompare(b.name));
@@ -63,6 +76,8 @@ export function createAddonManager(directory: string) {
       version: manifest.version,
       enabled: true,
       directory: dir,
+      commands: manifest.commands ?? [],
+      screen: manifest.screen,
     };
   };
 
@@ -77,11 +92,35 @@ export function createAddonManager(directory: string) {
       JSON.stringify({ ...manifest, enabled }, null, 2),
       "utf8",
     );
+    if (!enabled) {
+      processes.get(id)?.kill();
+      processes.delete(id);
+    } else if (manifest.entry) {
+      const process = utilityProcess.fork(
+        path.join(dir, manifest.entry),
+        [],
+        { cwd: dir, stdio: "ignore" },
+      );
+      process.once("exit", () => processes.delete(id));
+      processes.set(id, process);
+    }
   };
 
   const remove = async (id: string): Promise<void> => {
+    processes.get(id)?.kill();
+    processes.delete(id);
     await rm(path.join(root, id), { recursive: true, force: true });
   };
 
-  return { list, install, setEnabled, remove };
+  const readScreen = async (id: string): Promise<string | null> => {
+    const dir = path.join(root, id);
+    const manifest = JSON.parse(
+      await readFile(path.join(dir, "addon.json"), "utf8"),
+    ) as Manifest;
+    if (!manifest.enabled && manifest.enabled !== undefined) return null;
+    if (!manifest.screen) return null;
+    return readFile(path.join(dir, manifest.screen), "utf8").catch(() => null);
+  };
+
+  return { list, install, setEnabled, remove, readScreen };
 }

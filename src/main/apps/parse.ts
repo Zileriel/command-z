@@ -7,7 +7,7 @@ export interface Proc {
 
 export function parseDesktop(
   text: string,
-): { name: string; exec: string } | null {
+): { name: string; exec: string; icon?: string } | null {
   const section = text
     .split(/^\[/m)
     .find((s) => s.startsWith("Desktop Entry]"));
@@ -15,9 +15,10 @@ export function parseDesktop(
     section?.match(new RegExp(`^${key}=(.*)$`, "m"))?.[1].trim();
   const name = get("Name");
   const exec = get("Exec");
+  const icon = get("Icon");
   const hidden = get("NoDisplay") === "true" || get("Hidden") === "true";
   return get("Type") === "Application" && !hidden && name && exec
-    ? { name, exec }
+    ? { name, exec, ...(icon ? { icon } : {}) }
     : null;
 }
 

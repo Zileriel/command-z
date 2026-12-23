@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { homedir } from "node:os";
+import path from "node:path";
 import type { ShellJob } from "../sdk/index.ts";
 
 const windows = process.platform === "win32";
@@ -16,7 +17,8 @@ function shellFor(command: string): [string, string[]] {
 
 export function createShellRunner(onChange: (job: ShellJob) => void) {
   let child: ChildProcess | undefined;
-  let job: ShellJob = { command: "", output: "", running: false, code: null };
+  const defaultShell = shellFor("");
+  let job: ShellJob = { command: "", output: "", running: false, code: null, shell: defaultShell[0], cwd: homedir(), history: [] };
   let timer: NodeJS.Timeout | undefined;
   const publish = () => {
     timer ??= setTimeout(() => {
@@ -27,7 +29,15 @@ export function createShellRunner(onChange: (job: ShellJob) => void) {
 
   const stop = () => {
     if (!job.running || !child?.pid) return;
-    if (windows) spawn("taskkill", ["/pid", String(child.pid), "/t", "/f"]);
+    if (windows) {
+      spawn("taskkill", ["/pid", String(child.pid), "/t", "/f"], {
+        windowsHide: true,
+        stdio: "ignore",
+      });
+      job.running = false;
+      job.code = 1;
+      publish();
+    }
     else {
       try {
         process.kill(-child.pid, "SIGTERM");
@@ -35,21 +45,44 @@ export function createShellRunner(onChange: (job: ShellJob) => void) {
     }
   };
 
-  const start = (command: string) => {
+  const start = (command: string, workingDirectory?: string) => {
     if (job.running) return;
+    const requestedCwd = workingDirectory?.trim();
+    let cwd = requestedCwd || job.cwd || homedir();
+    job.history = [command, ...job.history.filter((entry) => entry !== command)].slice(0, 50);
+    const cd = command.match(/^\s*cd(?:\s+(.+?))?\s*$/i);
+    if (cd) {
+      let destination = cd[1]?.trim();
+      if (!destination || destination === "~") destination = homedir();
+      if (destination === "-") {
+        destination = job.cwd;
+      } else if (!path.isAbsolute(destination)) {
+        destination = path.resolve(cwd, destination);
+      }
+      job.cwd = destination;
+      job.command = command;
+      job.output = destination;
+      job.running = false;
+      job.code = 0;
+      publish();
+      return;
+    }
+    const [file, args] = shellFor(command);
     const current: ShellJob = {
       command,
       output: "",
       running: true,
       code: null,
+      shell: file,
+      cwd,
+      history: job.history,
     };
     job = current;
-    const [file, args] = shellFor(command);
     child = spawn(file, args, {
-      cwd: homedir(),
+      cwd,
       detached: !windows,
       windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: ["pipe", "pipe", "pipe"],
     });
     const append = (text: string) => {
       current.output = (current.output + text).slice(-20000);
@@ -66,5 +99,9 @@ export function createShellRunner(onChange: (job: ShellJob) => void) {
     publish();
   };
 
-  return { start, stop };
+  const write = (text: string) => {
+    if (job.running) child?.stdin?.write(text);
+  };
+
+  return { start, stop, write };
 }

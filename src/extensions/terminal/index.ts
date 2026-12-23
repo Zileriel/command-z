@@ -1,5 +1,7 @@
 import { LuSquare, LuTerminal } from "react-icons/lu";
 import { Extension, Item, ShellJob } from "../../sdk";
+import { createElement } from "react";
+import { TerminalView } from "../../renderer/views/TerminalView.tsx";
 
 const TOOLS =
   /^(npm|npx|pnpm|yarn|git|node|python3?|docker|cargo|go|ls|dir)\s+\S/;
@@ -25,6 +27,8 @@ export const terminal: Extension = {
       prefix: ">",
       priority: 70,
       match: (s) => TOOLS.test(s),
+      view: (input, context) =>
+        createElement(TerminalView, { input, context }),
       results: (input, { host, refresh }) => {
         const items: Item[] = [];
         if (job?.running) {
