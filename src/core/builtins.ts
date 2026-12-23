@@ -12,7 +12,8 @@ export const builtins: Command[] = [
     name: "Calculator",
     prefix: "=",
     priority: 90,
-    match: (s) => /[-+*/%^]/.test(s) && calculate(s) !== null,
+    match: (s) =>
+      /[-+*/^!%(]|\bof\b|\bmod\b|^0[xb]/i.test(s) && calculate(s, 1) !== null,
   },
   {
     id: "url",

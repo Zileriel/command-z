@@ -5,6 +5,7 @@ export interface Command {
   prefix?: string;
   match?: (input: string) => boolean;
   fallback?: boolean;
+  view?: string;
 }
 export interface Result {
   command: Command;
