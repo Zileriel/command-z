@@ -96,6 +96,12 @@ export interface Host {
     write: (text: string) => Promise<void>;
     onUpdate: (listener: (job: ShellJob) => void) => () => void;
   };
+  files: {
+    pickTextFile: () => Promise<{
+      name: string;
+      content: string;
+    } | null>;
+  };
 }
 export interface Context {
   host: Host;

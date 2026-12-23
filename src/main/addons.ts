@@ -286,7 +286,35 @@ export function createAddonManager(directory: string) {
           path.resolve(__dirname, "../../node_modules"),
         ],
       });
-      return compiled.outputFiles[0]?.text ?? null;
+      const js = compiled.outputFiles.find(
+        (file) => !file.path.endsWith(".css"),
+      )?.text;
+
+      const css = compiled.outputFiles.find((file) =>
+        file.path.endsWith(".css"),
+      )?.text;
+
+      if (!js) return null;
+      if (!css) return js;
+
+      const styleId = `addon-style-${id}`;
+
+      return `
+  ${js}
+
+  (() => {
+    const id = ${JSON.stringify(styleId)};
+    let style = document.getElementById(id);
+
+    if (!style) {
+      style = document.createElement("style");
+      style.id = id;
+      document.head.appendChild(style);
+    }
+
+    style.textContent = ${JSON.stringify(css)};
+  })();
+`;
     } catch {
       return null;
     }

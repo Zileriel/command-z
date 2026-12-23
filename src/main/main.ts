@@ -18,6 +18,7 @@ import { createShellRunner } from "./shell.ts";
 import { createAppManager } from "./apps/index.ts";
 import { createSettingsStore } from "./settings.ts";
 import { createAddonManager } from "./addons.ts";
+import { readFile } from "node:fs/promises";
 
 const exec = promisify(execFile);
 
@@ -518,3 +519,70 @@ if (!app.requestSingleInstanceLock()) {
     registerActivationShortcut();
   });
 }
+
+ipcMain.handle("files-pick-text", async () => {
+  const result = await dialog.showOpenDialog(window, {
+    title: "Open source file",
+    properties: ["openFile"],
+    filters: [
+      {
+        name: "Source and text files",
+        extensions: [
+          "txt",
+          "ts",
+          "tsx",
+          "js",
+          "jsx",
+          "mjs",
+          "cjs",
+          "json",
+          "html",
+          "css",
+          "scss",
+          "less",
+          "py",
+          "cs",
+          "java",
+          "kt",
+          "rs",
+          "go",
+          "cpp",
+          "c",
+          "h",
+          "hpp",
+          "php",
+          "rb",
+          "swift",
+          "vue",
+          "svelte",
+          "xml",
+          "yaml",
+          "yml",
+          "toml",
+          "md",
+          "sql",
+          "sh",
+          "bat",
+          "ps1",
+          "env",
+          "gitignore",
+        ],
+      },
+      { name: "All files", extensions: ["*"] },
+    ],
+  });
+
+  if (result.canceled || !result.filePaths[0]) return null;
+
+  const filePath = result.filePaths[0];
+  const content = await readFile(filePath, "utf8");
+
+  if (content.includes("\0")) {
+    throw new Error("The selected file does not appear to be a text file.");
+  }
+
+  return {
+    name: path.basename(filePath),
+    content,
+  };
+});

@@ -70,6 +70,15 @@ export const addonCatalog: CatalogAddon[] = [
     "≠",
   ),
   entry(
+    "apply-patch",
+    "Apply Patch",
+    "Development",
+    "Apply standard and AI-generated patches to source code.",
+    "apply patch|patch file|patch source",
+    "#0f766e",
+    "±",
+  ),
+  entry(
     "json-formatter",
     "JSON Formatter",
     "Tools",

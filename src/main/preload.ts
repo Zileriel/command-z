@@ -64,6 +64,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
       };
     },
   },
+  files: {
+    pickTextFile: () => ipcRenderer.invoke("files-pick-text"),
+  },
   copy: (text: string) => ipcRenderer.invoke("copy", text) as Promise<void>,
   openUrl: (url: string) =>
     ipcRenderer.invoke("open-url", url) as Promise<void>,

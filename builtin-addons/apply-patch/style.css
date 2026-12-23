@@ -1,0 +1,79 @@
+.apply-patch {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.patch-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.patch-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.patch-file-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.patch-text-button {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+
+.patch-text-button:hover {
+  color: var(--text-primary);
+}
+
+.patch-message {
+  border: 1px solid #ef444440;
+  background: #ef444410;
+  color: #ff9ca5;
+  border-radius: 7px;
+  padding: 9px 11px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.patch-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+
+.patch-additions {
+  color: #8ed9a8;
+  font-weight: 700;
+}
+
+.patch-deletions {
+  color: #ff9ca5;
+  font-weight: 700;
+}
+
+.patch-diff {
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid #ffffff12;
+  border-radius: 8px;
+}
+
+.patch-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
