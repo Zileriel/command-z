@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import type { AddonInfo, Context } from "../../sdk/index.ts";
 import {
   Button,
-  Checkbox,
+  Toggle,
   EmptyState,
   ErrorMessage,
   LoadingState,
@@ -72,7 +72,7 @@ export function AddonsView({ context }: { context: Context }) {
   const controls = (addon: AddonInfo) => (
     <Row onClick={(event) => event.stopPropagation()}>
       {addon.installed ? (
-        <Checkbox
+        <Toggle
           label="Enabled"
           checked={addon.enabled}
           disabled={!!busy}

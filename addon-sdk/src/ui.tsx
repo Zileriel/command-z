@@ -76,6 +76,35 @@ export function Checkbox({
     </label>
   );
 }
+export function Toggle({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: ReactNode;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="cz-toggle">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+
+      <span className="cz-toggle-track">
+        <span className="cz-toggle-thumb" />
+      </span>
+
+      <span>{label}</span>
+    </label>
+  );
+}
 export function Tabs({
   tabs,
   value,

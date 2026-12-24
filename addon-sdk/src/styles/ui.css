@@ -143,3 +143,56 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cz-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.cz-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cz-toggle-track {
+  display: flex;
+  align-items: center;
+  width: 32px;
+  height: 18px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  transition: background 150ms ease;
+}
+.cz-toggle-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform 150ms ease;
+}
+
+.cz-toggle input:checked + .cz-toggle-track {
+  background: #7188f0;
+}
+
+.cz-toggle input:checked + .cz-toggle-track .cz-toggle-thumb {
+  transform: translateX(14px);
+  background: white;
+}
+
+.cz-toggle input:focus-visible + .cz-toggle-track {
+  outline: 2px solid #8297ff;
+  outline-offset: 2px;
+}
+
+.cz-toggle:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

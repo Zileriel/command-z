@@ -9,19 +9,25 @@ const link = (
   toUrl: (input: string) => string,
 ): Command => ({
   ...command,
-  results: (input, { host }) => [
-    {
-      key: "open",
-      title: DOMAIN.test(input)
-        ? "Open in default browser"
-        : "Search the web",
-      subtitle: input,
-      run: async () => {
-        await host.openUrl(toUrl(input));
-        await host.hide();
+  results: (input, { host }) => {
+    input = input.trim();
+
+    if (!input) return [];
+
+    return [
+      {
+        key: "open",
+        title: DOMAIN.test(input)
+          ? "Open in default browser"
+          : "Search the web",
+        subtitle: input,
+        run: async () => {
+          await host.openUrl(toUrl(input));
+          await host.hide();
+        },
       },
-    },
-  ],
+    ];
+  },
 });
 
 export const web: Extension = {

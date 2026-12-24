@@ -1,0 +1,41 @@
+.unit-converter-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+
+.unit-converter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.unit-converter-field > span {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.unit-converter-swap {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+}
+
+.unit-converter-formula {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.unit-converter-formula span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.unit-converter-formula strong {
+  font-size: 15px;
+  font-weight: 500;
+}

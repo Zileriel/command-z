@@ -78,7 +78,10 @@ export default function View({ search }: AddonViewProps) {
       context.drawImage(image, 0, 0, width, height);
       canvas.toBlob(
         (blob) => {
-          if (!blob) return setStatus("Image export failed.");
+          if (!blob || blob.type !== format) {
+            setStatus("This output format is not supported.");
+            return;
+          }
           const link = document.createElement("a");
           link.href = URL.createObjectURL(blob);
           link.download = `resized.${format.split("/")[1].replace("jpeg", "jpg")}`;
@@ -102,35 +105,55 @@ export default function View({ search }: AddonViewProps) {
         onChange={(event) => select(event.target.files?.[0])}
       />
       {preview ? (
-        <img className="image-preview" src={preview} alt="Selected image" />
+        <div className="image-resizer-preview">
+          <img src={preview} alt="Selected image" />
+
+          <span>
+            {width} × {height} px
+          </span>
+        </div>
       ) : (
-        <EmptyState>Choose an image</EmptyState>
+        <EmptyState>Choose an image to resize</EmptyState>
       )}
-      <Row>
-        <Input
-          type="number"
-          aria-label="Width"
-          value={width}
-          onChange={(event) => {
-            const w = Number(event.target.value);
-            size(w, locked ? Math.round(w / ratio) : height);
-          }}
-        />
-        <Input
-          type="number"
-          aria-label="Height"
-          value={height}
-          onChange={(event) => {
-            const h = Number(event.target.value);
-            size(locked ? Math.round(h * ratio) : width, h);
-          }}
-        />
+      <div className="image-resizer-dimensions">
+        <label>
+          Width
+          <Input
+            type="number"
+            min="1"
+            max="8192"
+            value={width}
+            onChange={(event) => {
+              const w = Number(event.target.value);
+
+              size(w, locked ? Math.round(w / ratio) : height);
+            }}
+          />
+        </label>
+
+        <span>×</span>
+
+        <label>
+          Height
+          <Input
+            type="number"
+            min="1"
+            max="8192"
+            value={height}
+            onChange={(event) => {
+              const h = Number(event.target.value);
+
+              size(locked ? Math.round(h * ratio) : width, h);
+            }}
+          />
+        </label>
+
         <Checkbox
-          label="Keep ratio"
+          label="Lock ratio"
           checked={locked}
           onChange={(event) => setLocked(event.target.checked)}
         />
-      </Row>
+      </div>
       <Row>
         <Select
           value=""

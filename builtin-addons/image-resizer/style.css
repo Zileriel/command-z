@@ -1,6 +1,61 @@
-.image-preview {
+.image-resizer-preview {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  max-height: 240px;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+}
+
+.image-resizer-preview img {
   max-width: 100%;
-  max-height: 120px;
+  max-height: 216px;
   object-fit: contain;
-  align-self: center;
+}
+
+.image-resizer-preview > span {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #000a;
+  color: white;
+  font-size: 10px;
+}
+
+.image-resizer-dimensions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.image-resizer-dimensions > label:not(.cz-check) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.image-resizer-dimensions input[type="number"] {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.image-resizer-dimensions > span {
+  align-self: end;
+  padding-bottom: 8px;
+  opacity: 0.6;
+}
+
+.image-resizer-dimensions .cz-check {
+  align-self: end;
+  min-height: 32px;
+  white-space: nowrap;
 }

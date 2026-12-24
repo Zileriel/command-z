@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import type { AddonViewProps } from "command-z-addon";
-import { Button, Row, TextArea, useEditor } from "command-z-addon/ui";
+import { Button, EmptyState, Row, useEditor } from "command-z-addon/ui";
 
 const cases: Record<string, (text: string) => string> = {
   UPPERCASE: (text) => text.toUpperCase(),
@@ -16,22 +16,41 @@ const cases: Record<string, (text: string) => string> = {
       ),
 };
 
-export default function View({ search }: AddonViewProps) {
+export default function View({ search, host }: AddonViewProps) {
   const [text, setText] = useEditor(search);
+
+  useEffect(() => {
+    setText(search.value);
+  }, [search.value, setText]);
+
+  const convert = async (apply: (value: string) => string) => {
+    const result = apply(text);
+    setText(result);
+    search.setValue(result);
+    await host.copy(result);
+  };
+
   return (
     <div className="cz-view">
       <Row>
         {Object.entries(cases).map(([name, apply]) => (
-          <Button key={name} onClick={() => setText(apply(text))}>
+          <Button
+            key={name}
+            disabled={!text}
+            onClick={() => void convert(apply)}
+          >
             {name}
           </Button>
         ))}
       </Row>
-      <TextArea
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        placeholder="Enter text"
-      />
+
+      {text ? (
+        <div className="cz-card" style={{ whiteSpace: "pre-wrap" }}>
+          {text}
+        </div>
+      ) : (
+        <EmptyState>Type text in the search bar to convert it.</EmptyState>
+      )}
     </div>
   );
 }
