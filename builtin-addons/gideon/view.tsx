@@ -1,4 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
+import type { AddonViewProps } from "command-z-addon";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorMessage,
+  Row,
+  useSubmit,
+} from "command-z-addon/ui";
 import "./style.css";
 
 type State = {
@@ -9,7 +18,7 @@ type State = {
   approvals: string[];
 };
 
-export default function GideonView({ addonId, host, search }: any) {
+export default function View({ addonId, host, search }: AddonViewProps) {
   const [chatId] = useState(() => crypto.randomUUID());
   const [state, setState] = useState<State>({
     messages: [],
@@ -18,7 +27,7 @@ export default function GideonView({ addonId, host, search }: any) {
   });
   const end = useRef<HTMLDivElement>(null);
 
-  async function request(action: object) {
+  const request = async (action: object) => {
     const result = await host.addons.execute(
       addonId,
       "chat",
@@ -26,10 +35,11 @@ export default function GideonView({ addonId, host, search }: any) {
       JSON.stringify(action),
     );
     if (result) setState(result as State);
-  }
+  };
 
   useEffect(() => {
     let active = true;
+    let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
       try {
         const result = await host.addons.execute(addonId, "chat", chatId, "{}");
@@ -37,7 +47,6 @@ export default function GideonView({ addonId, host, search }: any) {
       } catch {}
       if (active) timer = setTimeout(poll, 350);
     };
-    let timer: ReturnType<typeof setTimeout>;
     void poll();
     return () => {
       active = false;
@@ -45,76 +54,64 @@ export default function GideonView({ addonId, host, search }: any) {
     };
   }, [addonId, chatId, host]);
 
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
-  }, [state.messages.at(-1)?.text, state.messages.length]);
+  useEffect(
+    () => end.current?.scrollIntoView({ block: "nearest" }),
+    [state.messages.at(-1)?.text, state.messages.length],
+  );
 
-  useEffect(() => {
-    return search.onSubmit((value: string) => {
-      const prompt = value.trim();
-
-      if (!prompt || state.busy) return;
-
-      search.setValue("");
-
-      void request({
-        type: "send",
-        prompt,
-      });
-    });
-  }, [addonId, chatId, state.busy, search.onSubmit, search.setValue]);
+  useSubmit(search, (value) => {
+    const prompt = value.trim();
+    if (!prompt || state.busy) return;
+    search.setValue("");
+    void request({ type: "send", prompt });
+  });
 
   return (
-    <div className="gideon">
-      <div className="gideon-toolbar">
+    <div className="cz-view">
+      <Row className="cz-between">
         <strong>Gideon</strong>
-
-        {state.busy ? (
-          <button onClick={() => void request({ type: "cancel" })}>Stop</button>
-        ) : (
-          <button onClick={() => void request({ type: "new" })}>
-            New chat
-          </button>
-        )}
-      </div>
-      <div className="gideon-messages">
-        {state.messages.length === 0 && (
-          <p className="gideon-empty">What can I help you with?</p>
-        )}
-        {state.messages.map((message, index) => (
-          <div className={"gideon-message " + message.role} key={index}>
-            <small>{message.role === "user" ? "You" : "Gideon"}</small>
-            <div>{message.text}</div>
-            {message.tool &&
-              state.busy &&
-              index === state.messages.length - 1 && (
-                <small>Tool: {message.tool}</small>
-              )}
-          </div>
-        ))}
-        {state.warning && <p>{state.warning}</p>}
-        {state.error && <p className="gideon-error">{state.error}</p>}
-        {state.approvals.map((id) => (
-          <div className="gideon-approval" key={id}>
-            <span>Gideon requested permission to run a tool.</span>
-            <button
-              onClick={() =>
-                void request({ type: "approval", id, approve: true })
-              }
-            >
-              Approve
-            </button>
-            <button
-              onClick={() =>
-                void request({ type: "approval", id, approve: false })
-              }
-            >
-              Reject
-            </button>
-          </div>
-        ))}
-        <div ref={end} />
-      </div>
+        <Button
+          onClick={() => void request({ type: state.busy ? "cancel" : "new" })}
+        >
+          {state.busy ? "Stop" : "New chat"}
+        </Button>
+      </Row>
+      {!state.messages.length && (
+        <EmptyState>Type a message and press Enter</EmptyState>
+      )}
+      {state.messages.map((message, index) => (
+        <Card key={index} className="gideon-message">
+          <small>{message.role === "user" ? "You" : "Gideon"}</small>
+          <div>{message.text}</div>
+          {message.tool &&
+            state.busy &&
+            index === state.messages.length - 1 && (
+              <small>Tool: {message.tool}</small>
+            )}
+        </Card>
+      ))}
+      {state.warning && <small>{state.warning}</small>}
+      <ErrorMessage>{state.error}</ErrorMessage>
+      {state.approvals.map((id) => (
+        <Row key={id}>
+          <span>Gideon requested permission to run a tool.</span>
+          <Button
+            onClick={() =>
+              void request({ type: "approval", id, approve: true })
+            }
+          >
+            Approve
+          </Button>
+          <Button
+            onClick={() =>
+              void request({ type: "approval", id, approve: false })
+            }
+          >
+            Reject
+          </Button>
+        </Row>
+      ))}
+      <div ref={end} />
     </div>
   );
 }

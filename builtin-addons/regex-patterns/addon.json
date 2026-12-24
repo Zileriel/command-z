@@ -1,7 +1,8 @@
 {
   "id": "regex-patterns",
   "name": "Regex Patterns",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "defaultInstalled": false,
   "description": "Ready-made regex patterns.",
   "category": "Tools",
   "icon": "icon.svg",
@@ -12,7 +13,7 @@
       "description": "Use common regex patterns",
       "priority": 82,
       "category": "Tools",
-      "match": "regex pattern|patterns",
+      "match": "\\bregex patterns?\\b|^patterns$",
       "view": "view.tsx"
     }
   ],

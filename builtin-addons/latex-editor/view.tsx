@@ -1,121 +1,59 @@
-import React, { useMemo, useState } from "react";
+import React from "react";
 import { renderToString } from "katex";
+import "katex/dist/katex.min.css";
+import type { AddonViewProps } from "command-z-addon";
+import {
+  Button,
+  ErrorMessage,
+  Row,
+  TextArea,
+  useEditor,
+} from "command-z-addon/ui";
+import "./style.css";
 
-const initialText = String.raw`\begin{aligned}
-E &= mc^2 \\
-F &= ma \\
-a^2 + b^2 &= c^2
-\end{aligned}`;
+const sample = String.raw`E = mc^2`;
+const snippets = {
+  Fraction: String.raw`\frac{a}{b}`,
+  "Square root": String.raw`\sqrt{x}`,
+  Summation: String.raw`\sum_{i=1}^{n} x_i`,
+  Integral: String.raw`\int_a^b f(x)\,dx`,
+  Matrix: String.raw`\begin{matrix} a & b \\ c & d \end{matrix}`,
+};
 
-export default function LatexEditorView() {
-  const [text, setText] = useState(initialText);
-
-  const rendered = useMemo(() => {
-    try {
-      return {
-        html: renderToString(text, {
-          displayMode: true,
-          throwOnError: false,
-          strict: "ignore",
-          trust: false,
-        }),
-        error: "",
-      };
-    } catch (error) {
-      return {
-        html: "",
-        error:
-          error instanceof Error ? error.message : "Unable to render LaTeX",
-      };
-    }
-  }, [text]);
-
-  const insert = (snippet: string) => {
-    setText(
-      (current) => `${current}${current.endsWith("\n") ? "" : "\n"}${snippet}`,
-    );
-  };
-
+export default function View({ search }: AddonViewProps) {
+  const [text, setText] = useEditor(search, undefined, sample);
+  let html = "";
+  let error = "";
+  try {
+    html = renderToString(text, {
+      displayMode: true,
+      throwOnError: false,
+      strict: "ignore",
+      trust: false,
+    });
+  } catch (reason) {
+    error = String(reason);
+  }
   return (
-    <div className="addon-tool">
-      <div className="tool-heading">
-        <div>
-          <h2>LaTeX editor</h2>
-          <p>Write mathematical expressions and preview the rendered result.</p>
-        </div>
-        <span className="tool-muted">KaTeX</span>
+    <div className="cz-view">
+      <Row>
+        {Object.entries(snippets).map(([name, snippet]) => (
+          <Button key={name} onClick={() => setText(`${text}\n${snippet}`)}>
+            {name}
+          </Button>
+        ))}
+      </Row>
+      <div className="cz-split">
+        <TextArea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <div
+          className="latex-preview"
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
       </div>
-
-      <div className="tool-toolbar">
-        <button
-          className="tool-button"
-          onClick={() => insert(String.raw`\frac{a}{b}`)}
-        >
-          Fraction
-        </button>
-        <button
-          className="tool-button"
-          onClick={() => insert(String.raw`\sqrt{x}`)}
-        >
-          Square root
-        </button>
-        <button
-          className="tool-button"
-          onClick={() => insert(String.raw`\sum_{i=1}^{n} x_i`)}
-        >
-          Summation
-        </button>
-        <button
-          className="tool-button"
-          onClick={() => insert(String.raw`\int_a^b f(x)\,dx`)}
-        >
-          Integral
-        </button>
-        <button
-          className="tool-button"
-          onClick={() =>
-            insert(String.raw`\begin{matrix} a & b \\ c & d \end{matrix}`)
-          }
-        >
-          Matrix
-        </button>
-      </div>
-
-      <div className="tool-split">
-        <div className="tool-pane">
-          <div className="tool-pane-header">LaTeX source</div>
-          <textarea
-            className="tool-editor"
-            spellCheck={false}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-        </div>
-
-        <div className="tool-pane">
-          <div className="tool-pane-header">Rendered preview</div>
-          <div
-            className="tool-preview"
-            style={{
-              display: "grid",
-              placeItems: "center",
-              minHeight: 260,
-              background: "#fff",
-              color: "#17181d",
-            }}
-          >
-            {rendered.error ? (
-              <span style={{ color: "#b42335" }}>{rendered.error}</span>
-            ) : (
-              <div dangerouslySetInnerHTML={{ __html: rendered.html }} />
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="tool-status">
-        <span>Live mathematical preview</span>
-        <span>{text.length} characters</span>
-      </div>
+      <ErrorMessage>{error}</ErrorMessage>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 {
   "id": "json-formatter",
   "name": "JSON Formatter",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "defaultInstalled": false,
   "description": "Format, validate, and minify JSON.",
   "category": "Tools",
   "icon": "icon.svg",
@@ -12,7 +13,7 @@
       "description": "Format and validate JSON",
       "priority": 82,
       "category": "Tools",
-      "match": "json|format json",
+      "match": "\\b(format )?json\\b",
       "view": "view.tsx"
     }
   ],

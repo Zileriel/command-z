@@ -1,0 +1,9 @@
+.svg-preview {
+  display: grid;
+  place-items: center;
+  height: 190px;
+}
+.svg-preview img {
+  max-width: 100%;
+  max-height: 170px;
+}

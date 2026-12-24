@@ -1,0 +1,14 @@
+.md-preview {
+  height: 190px;
+  overflow: auto;
+  line-height: 1.6;
+}
+.md-preview table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.md-preview td,
+.md-preview th {
+  border: 1px solid #8884;
+  padding: 4px 7px;
+}

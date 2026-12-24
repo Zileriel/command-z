@@ -1,15 +1,40 @@
 import React, { useState } from "react";
+import type { AddonViewProps } from "command-z-addon";
+import {
+  Button,
+  CodeBlock,
+  EmptyState,
+  Row,
+  useSubmit,
+} from "command-z-addon/ui";
 
-export default function UuidGeneratorView() {
+export default function View({ search, host }: AddonViewProps) {
   const [value, setValue] = useState("");
-  const generate = () => setValue(crypto.randomUUID());
+  const generate = () => {
+    const count = Math.min(
+      Math.max(Math.floor(Number(search.value)) || 1, 1),
+      100,
+    );
+    setValue(
+      Array.from({ length: count }, () => crypto.randomUUID()).join("\n"),
+    );
+  };
+  useSubmit(search, generate);
   return (
-    <div style={{ height: "298px", display: "grid", placeItems: "center", padding: "16px", boxSizing: "border-box", textAlign: "center" }}>
-      <div>
-        <div style={{ fontSize: "24px", fontFamily: "Consolas, monospace", marginBottom: "16px" }}>{value}</div>
-        <button style={{ height: "36px", border: "1px solid #ffffff18", borderRadius: "8px", background: "#ffffff10", color: "inherit", cursor: "pointer", padding: "0 14px" }} onClick={generate}>Generate UUID</button>
-        {value && <button style={{ height: "36px", border: "1px solid #ffffff18", borderRadius: "8px", background: "#ffffff10", color: "inherit", cursor: "pointer", marginLeft: "8px", padding: "0 14px" }} onClick={() => void navigator.clipboard.writeText(value)}>Copy</button>}
-      </div>
+    <div className="cz-view">
+      {value ? (
+        <CodeBlock>{value}</CodeBlock>
+      ) : (
+        <EmptyState>Type a count and press Enter</EmptyState>
+      )}
+      <Row>
+        <Button variant="primary" onClick={generate}>
+          Generate
+        </Button>
+        <Button disabled={!value} onClick={() => void host.copy(value)}>
+          Copy
+        </Button>
+      </Row>
     </div>
   );
 }

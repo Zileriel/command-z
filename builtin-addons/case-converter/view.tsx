@@ -1,35 +1,33 @@
-import React, { useState } from "react";
+import React from "react";
+import type { AddonViewProps } from "command-z-addon";
+import { Button, Row, TextArea, useEditor } from "command-z-addon/ui";
 
-const button = {
-  height: "32px",
-  border: "1px solid #ffffff18",
-  borderRadius: "7px",
-  background: "#ffffff10",
-  color: "inherit",
-  cursor: "pointer",
-  padding: "0 10px",
+const cases: Record<string, (text: string) => string> = {
+  UPPERCASE: (text) => text.toUpperCase(),
+  lowercase: (text) => text.toLowerCase(),
+  "Title Case": (text) =>
+    text.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase()),
+  "Sentence case": (text) =>
+    text
+      .toLowerCase()
+      .replace(
+        /(^|[.!?]\s+)([a-z])/g,
+        (_match, start, letter) => start + letter.toUpperCase(),
+      ),
 };
 
-export default function CaseConverterView() {
-  const [text, setText] = useState("");
-  const titleCase = (value: string) =>
-    value.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
-  const sentenceCase = (value: string) =>
-    value
-      .toLowerCase()
-      .replace(/(^|[.!?]\s+)([a-z])/g, (_match, prefix: string, letter: string) =>
-        prefix + letter.toUpperCase(),
-      );
+export default function View({ search }: AddonViewProps) {
+  const [text, setText] = useEditor(search);
   return (
-    <div style={{ padding: "16px" }}>
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "10px" }}>
-        <button style={button} onClick={() => setText(text.toUpperCase())}>UPPERCASE</button>
-        <button style={button} onClick={() => setText(text.toLowerCase())}>lowercase</button>
-        <button style={button} onClick={() => setText(titleCase(text))}>Title Case</button>
-        <button style={button} onClick={() => setText(sentenceCase(text))}>Sentence case</button>
-      </div>
-      <textarea
-        style={{ boxSizing: "border-box", width: "100%", height: "220px", resize: "vertical", border: "1px solid #ffffff18", borderRadius: "8px", background: "#17181d", color: "inherit", outline: "none", padding: "12px" }}
+    <div className="cz-view">
+      <Row>
+        {Object.entries(cases).map(([name, apply]) => (
+          <Button key={name} onClick={() => setText(apply(text))}>
+            {name}
+          </Button>
+        ))}
+      </Row>
+      <TextArea
         value={text}
         onChange={(event) => setText(event.target.value)}
         placeholder="Enter text"

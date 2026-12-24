@@ -1,7 +1,8 @@
 {
   "id": "markdown-editor",
   "name": "Markdown Editor",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "defaultInstalled": false,
   "description": "Write and preview Markdown.",
   "category": "Text",
   "icon": "icon.svg",
@@ -12,7 +13,7 @@
       "description": "Write Markdown",
       "priority": 82,
       "category": "Text",
-      "match": "markdown|md",
+      "match": "\\b(markdown|md)\\b",
       "view": "view.tsx"
     }
   ],

@@ -1,5 +1,39 @@
-import React,{useState}from"react";
-export default function HtmlToPdfView(){const[text,setText]=useState("<h1>Hello PDF</h1><p>Preview and print this document.</p>");const print=()=>{const win=window.open("","_blank");if(!win)return;win.document.write(text);win.document.close();win.print()};return <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",height:"298px"}}>
-<textarea style={{boxSizing:"border-box",height:"298px",resize:"none",border:"0",borderRight:"1px solid #ffffff14",background:"#17181d",color:"inherit",padding:"14px",fontFamily:"Consolas, monospace"}} value={text} onChange={(event)=>setText(event.target.value)} />
-<div style={{position:"relative"}}><iframe title="HTML preview" style={{width:"100%",height:"298px",border:"0",background:"#fff"}} srcDoc={text}/><button style={{position:"absolute",right:"10px",top:"10px",height:"30px",border:"1px solid #ffffff18",borderRadius:"7px",background:"#17181d",color:"#fff",cursor:"pointer"}} onClick={print}>Print PDF</button></div>
-</div>}
+import React, { useRef } from "react";
+import type { AddonViewProps } from "command-z-addon";
+import { Button, Row, TextArea, useEditor } from "command-z-addon/ui";
+import "./style.css";
+
+export default function View({ search }: AddonViewProps) {
+  const [text, setText] = useEditor(
+    search,
+    undefined,
+    "<h1>Hello PDF</h1><p>Preview and print this document.</p>",
+  );
+  const frame = useRef<HTMLIFrameElement>(null);
+  return (
+    <div className="cz-view">
+      <div className="cz-split">
+        <TextArea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        {/* Scripts stay disabled in the sandbox. */}
+        <iframe
+          ref={frame}
+          className="pdf-preview"
+          title="HTML preview"
+          sandbox="allow-same-origin allow-modals"
+          srcDoc={text}
+        />
+      </div>
+      <Row>
+        <Button
+          variant="primary"
+          onClick={() => frame.current?.contentWindow?.print()}
+        >
+          Print PDF
+        </Button>
+      </Row>
+    </div>
+  );
+}

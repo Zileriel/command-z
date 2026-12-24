@@ -1,7 +1,8 @@
 {
   "id": "unit-converter",
   "name": "Unit Converter",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "defaultInstalled": false,
   "description": "Convert common units.",
   "category": "Utilities",
   "icon": "icon.svg",
@@ -13,7 +14,7 @@
       "description": "Convert units",
       "priority": 82,
       "category": "Utilities",
-      "match": "unit converter|convert units",
+      "match": "\\b(unit converter|convert units)\\b",
       "view": "view.tsx"
     }
   ]

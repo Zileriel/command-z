@@ -1,5 +1,27 @@
-import React,{useState}from"react";
-export default function SvgViewerView(){const[text,setText]=useState('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#728cff"/><circle cx="50" cy="50" r="24" fill="#fff"/></svg>');return <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",height:"298px"}}>
-<textarea style={{boxSizing:"border-box",height:"298px",resize:"none",border:"0",borderRight:"1px solid #ffffff14",background:"#17181d",color:"inherit",padding:"14px",fontFamily:"Consolas, monospace"}} value={text} onChange={(event)=>setText(event.target.value)} />
-<div style={{display:"grid",placeItems:"center",padding:"14px",overflow:"auto"}} dangerouslySetInnerHTML={{__html:text}} />
-</div>}
+import React from "react";
+import type { AddonViewProps } from "command-z-addon";
+import { Card, TextArea, useEditor } from "command-z-addon/ui";
+import "./style.css";
+
+const sample =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#728cff"/></svg>';
+
+export default function View({ search }: AddonViewProps) {
+  const [text, setText] = useEditor(search, undefined, sample);
+  return (
+    <div className="cz-view">
+      <div className="cz-split">
+        <TextArea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <Card className="svg-preview">
+          <img
+            alt="SVG preview"
+            src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`}
+          />
+        </Card>
+      </div>
+    </div>
+  );
+}

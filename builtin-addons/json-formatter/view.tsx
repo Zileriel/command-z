@@ -1,38 +1,46 @@
 import React, { useState } from "react";
+import type { AddonViewProps } from "command-z-addon";
+import {
+  Button,
+  ErrorMessage,
+  Row,
+  TextArea,
+  useEditor,
+} from "command-z-addon/ui";
 
-export default function JsonFormatterView() {
-  const [input, setInput] = useState("");
+export default function View({ search, host }: AddonViewProps) {
   const [output, setOutput] = useState("");
-  const format = (compact: boolean) => {
+  const [error, setError] = useState("");
+  const format = (source: string, indent = 2) => {
     try {
-      setOutput(compact ? JSON.stringify(JSON.parse(input)) : JSON.stringify(JSON.parse(input), null, 2));
-    } catch (error) {
-      setOutput(error instanceof Error ? error.message : "Invalid JSON");
+      setOutput(JSON.stringify(JSON.parse(source), null, indent));
+      setError("");
+    } catch (reason) {
+      setOutput("");
+      setError(String(reason));
     }
   };
-  const area = {
-    boxSizing: "border-box" as const,
-    width: "100%",
-    height: "220px",
-    resize: "none" as const,
-    border: "1px solid #ffffff18",
-    borderRadius: "8px",
-    background: "#17181d",
-    color: "inherit",
-    outline: "none",
-    padding: "12px",
-    fontFamily: "Consolas, monospace",
-  };
+  const [input, setInput] = useEditor(search, (text) => format(text));
   return (
-    <div style={{ padding: "16px" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-        <textarea style={area} value={input} onChange={(event) => setInput(event.target.value)} placeholder='{"hello":"world"}' />
-        <textarea style={area} value={output} readOnly placeholder="Output" />
+    <div className="cz-view">
+      <div className="cz-split">
+        <TextArea
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          placeholder='{"hello":"world"}'
+        />
+        <TextArea value={output} readOnly placeholder="Output" />
       </div>
-      <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
-        <button style={{ height: "32px", border: "1px solid #ffffff18", borderRadius: "7px", background: "#ffffff10", color: "inherit", cursor: "pointer", padding: "0 10px" }} onClick={() => format(false)}>Format</button>
-        <button style={{ height: "32px", border: "1px solid #ffffff18", borderRadius: "7px", background: "#ffffff10", color: "inherit", cursor: "pointer", padding: "0 10px" }} onClick={() => format(true)}>Minify</button>
-      </div>
+      <ErrorMessage>{error}</ErrorMessage>
+      <Row>
+        <Button variant="primary" onClick={() => format(input)}>
+          Format
+        </Button>
+        <Button onClick={() => format(input, 0)}>Minify</Button>
+        <Button disabled={!output} onClick={() => void host.copy(output)}>
+          Copy
+        </Button>
+      </Row>
     </div>
   );
 }

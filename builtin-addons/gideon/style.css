@@ -1,1 +1,8 @@
-.gideon{display:flex;flex-direction:column;height:420px;color:inherit;font:inherit}.gideon-toolbar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #8883}.gideon button{border:1px solid #8885;border-radius:6px;background:#8882;color:inherit;padding:6px 12px;cursor:pointer}.gideon button:disabled{opacity:.5;cursor:default}.gideon-messages{flex:1;overflow:auto;padding:12px;min-height:0}.gideon-empty{opacity:.6;text-align:center;margin-top:100px}.gideon-message{padding:9px 12px;margin:6px 0;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}.gideon-message.user{background:#8882}.gideon-message small{display:block;opacity:.65;margin-bottom:4px}.gideon-composer{display:flex;gap:8px;padding:10px;border-top:1px solid #8883;align-items:end}.gideon textarea{flex:1;resize:none;background:#8881;color:inherit;border:1px solid #8885;border-radius:7px;padding:8px;font:inherit;min-width:0}.gideon-error{color:#e66}.gideon-approval{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px}.gideon-approval span{flex:1}
+.gideon-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gideon-message small {
+  display: block;
+  opacity: 0.65;
+}

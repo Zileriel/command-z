@@ -1,7 +1,8 @@
 {
   "id": "duplicate-lines",
   "name": "Remove Duplicate Lines",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "defaultInstalled": false,
   "description": "Remove repeated lines from text.",
   "category": "Text",
   "icon": "icon.svg",
@@ -12,7 +13,7 @@
       "description": "Remove duplicate lines",
       "priority": 82,
       "category": "Text",
-      "match": "duplicate lines|unique lines",
+      "match": "\\b(duplicate|unique) lines\\b",
       "view": "view.tsx"
     }
   ],

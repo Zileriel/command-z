@@ -1,4 +1,12 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
+import type { AddonViewProps } from "command-z-addon";
+import {
+  EmptyState,
+  ResultItem,
+  ResultList,
+  Select,
+  useSubmit,
+} from "command-z-addon/ui";
 
 type Pattern = {
   name: string;
@@ -241,81 +249,48 @@ const patterns: Pattern[] = [
 
 const categories = ["All", ...new Set(patterns.map((item) => item.category))];
 
-export default function RegexPatternsView() {
-  const [search, setSearch] = useState("");
+export default function RegexPatternsView({ search, host }: AddonViewProps) {
   const [category, setCategory] = useState("All");
   const [copied, setCopied] = useState("");
-
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return patterns.filter((item) => {
-      const matchesCategory = category === "All" || item.category === category;
-      const matchesSearch =
-        !query ||
-        item.name.toLowerCase().includes(query) ||
-        item.description.toLowerCase().includes(query) ||
-        item.pattern.toLowerCase().includes(query);
-      return matchesCategory && matchesSearch;
-    });
-  }, [search, category]);
-
-  const copy = async (item: Pattern) => {
-    await navigator.clipboard.writeText(`/${item.pattern}/${item.flags ?? ""}`);
+  const query = search.value.trim().toLowerCase();
+  const filtered = patterns.filter(
+    (item) =>
+      (category === "All" || item.category === category) &&
+      `${item.name} ${item.description} ${item.pattern}`
+        .toLowerCase()
+        .includes(query),
+  );
+  const literal = (item: Pattern) => `/${item.pattern}/${item.flags ?? ""}`;
+  const copy = async (item?: Pattern) => {
+    if (!item) return;
+    await host.copy(literal(item));
     setCopied(item.name);
-    setTimeout(() => setCopied(""), 1200);
   };
+  useSubmit(search, () => copy(filtered[0]));
 
   return (
-    <div className="addon-tool">
-      <div className="tool-heading">
-        <div>
-          <h2>Regex library</h2>
-          <p>Reusable regular expressions for common tasks.</p>
-        </div>
-        <span className="tool-muted">{patterns.length} patterns</span>
-      </div>
-
-      <div className="regex-toolbar">
-        <input
-          className="tool-input"
-          style={{ flex: 1 }}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search patterns..."
-        />
-        <select
-          className="tool-select"
-          style={{ width: 145 }}
-          value={category}
-          onChange={(event) => setCategory(event.target.value)}
-        >
-          {categories.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="regex-grid">
+    <div className="cz-view">
+      <Select
+        value={category}
+        onChange={(event) => setCategory(event.target.value)}
+      >
+        {categories.map((item) => (
+          <option key={item}>{item}</option>
+        ))}
+      </Select>
+      <ResultList>
         {filtered.map((item) => (
-          <article className="regex-card" key={item.name}>
-            <div className="regex-card-top">
-              <strong>{item.name}</strong>
-              <button className="tool-button" onClick={() => void copy(item)}>
-                {copied === item.name ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <p>{item.description}</p>
-            <code
-              title={item.pattern}
-            >{`/${item.pattern}/${item.flags ?? ""}`}</code>
-          </article>
+          <ResultItem
+            key={item.name}
+            title={copied === item.name ? `${item.name} (copied)` : item.name}
+            subtitle={<code title={item.description}>{literal(item)}</code>}
+            onClick={() => void copy(item)}
+          />
         ))}
         {!filtered.length && (
-          <div className="empty-state" style={{ gridColumn: "1 / -1" }}>
-            No patterns match your search.
-          </div>
+          <EmptyState>No patterns match your search.</EmptyState>
         )}
-      </div>
+      </ResultList>
     </div>
   );
 }

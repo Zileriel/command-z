@@ -1,7 +1,8 @@
 {
   "id": "word-counter",
   "name": "Word Counter",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "defaultInstalled": false,
   "description": "Count words, characters, lines, and paragraphs.",
   "category": "Text",
   "icon": "icon.svg",
@@ -12,7 +13,7 @@
       "description": "Count text",
       "priority": 82,
       "category": "Text",
-      "match": "word count|words",
+      "match": "\\b(word count(er)?|words)\\b",
       "view": "view.tsx"
     }
   ],

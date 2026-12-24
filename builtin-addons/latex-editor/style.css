@@ -1,0 +1,9 @@
+.latex-preview {
+  display: grid;
+  place-items: center;
+  height: 190px;
+  overflow: auto;
+  border-radius: 8px;
+  background: #fff;
+  color: #17181d;
+}

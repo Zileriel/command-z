@@ -1,9 +1,35 @@
-import React, { useMemo, useState } from "react";
-export default function ColorPickerView() {
-  const [color,setColor]=useState("#728cff");
-  const rgb=useMemo(()=>{const value=color.slice(1);return [0,2,4].map((offset)=>parseInt(value.slice(offset,offset+2),16)).join(", ")},[color]);
-  return <div style={{height:"298px",display:"grid",gridTemplateColumns:"180px 1fr",alignItems:"center",gap:"16px",padding:"16px",boxSizing:"border-box"}}>
-    <input type="color" value={color} onChange={(event)=>setColor(event.target.value)} style={{width:"180px",height:"180px",border:"0",borderRadius:"18px",background:"transparent"}} />
-    <div><div style={{color:"#adb3bf",fontSize:"11px"}}>HEX</div><strong>{color}</strong><div style={{color:"#adb3bf",fontSize:"11px",marginTop:"12px"}}>RGB</div><strong>rgb({rgb})</strong></div>
-  </div>;
+import React, { useEffect, useState } from "react";
+import type { AddonViewProps } from "command-z-addon";
+import { Input, ResultItem, ResultList, useSubmit } from "command-z-addon/ui";
+
+export default function View({ search, host }: AddonViewProps) {
+  const [color, setColor] = useState("#728cff");
+  useEffect(() => {
+    const match = search.value.trim().match(/^#?([0-9a-f]{6})$/i);
+    if (match) setColor(`#${match[1].toLowerCase()}`);
+  }, [search.value]);
+  const rgb = `rgb(${[1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)).join(", ")})`;
+  useSubmit(search, () => host.copy(color));
+  return (
+    <div className="cz-view">
+      <Input
+        type="color"
+        value={color}
+        onChange={(event) => {
+          setColor(event.target.value);
+          search.setValue(event.target.value);
+        }}
+      />
+      <ResultList>
+        {[color, rgb].map((value) => (
+          <ResultItem
+            key={value}
+            title={value}
+            subtitle="Click to copy"
+            onClick={() => void host.copy(value)}
+          />
+        ))}
+      </ResultList>
+    </div>
+  );
 }

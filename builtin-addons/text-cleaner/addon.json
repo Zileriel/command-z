@@ -1,7 +1,8 @@
 {
   "id": "text-cleaner",
   "name": "Text Cleaner",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "defaultInstalled": false,
   "description": "Normalize whitespace and clean text.",
   "category": "Text",
   "icon": "icon.svg",
@@ -12,7 +13,7 @@
       "description": "Clean text",
       "priority": 82,
       "category": "Text",
-      "match": "clean text|text cleaner",
+      "match": "\\b(clean text|text cleaner)\\b",
       "view": "view.tsx"
     }
   ],
