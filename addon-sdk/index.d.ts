@@ -43,4 +43,13 @@ export interface AddonViewProps {
   addonName: string;
   host: unknown;
   refresh: () => void;
+  search: AddonViewSearch;
+}
+
+export interface AddonViewSearch {
+  value: string;
+
+  setValue(value: string): void;
+
+  onSubmit(handler: (value: string) => void | Promise<void>): () => void;
 }

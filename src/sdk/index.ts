@@ -103,9 +103,17 @@ export interface Host {
     } | null>;
   };
 }
+export interface ViewSearch {
+  value: string;
+  setValue: (value: string) => void;
+
+  onSubmit: (handler: (value: string) => void | Promise<void>) => () => void;
+}
+
 export interface Context {
   host: Host;
   refresh: () => void;
+  search?: ViewSearch;
 }
 export interface Item {
   key: string;

@@ -42,6 +42,7 @@ export function AddonViewHost({
         addonName={addonName}
         host={context.host}
         refresh={context.refresh}
+        search={context.search}
       />
     </div>
   );

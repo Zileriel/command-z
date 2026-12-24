@@ -1,5 +1,6 @@
 import {
   createElement,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -34,9 +35,41 @@ export default function Palette() {
   const [activeAddonIcon, setActiveAddonIcon] = useState<string>();
   const [activeAddonName, setActiveAddonName] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
+
   const host = window.electronAPI;
   const refresh = () => setVersion((value) => value + 1);
   const context: Context = { host, refresh };
+
+  const submitHandler = useRef<
+    ((value: string) => void | Promise<void>) | null
+  >(null);
+
+  const setSearchValue = useCallback((value: string) => {
+    setQuery(value);
+  }, []);
+
+  const onSearchSubmit = useCallback(
+    (handler: (value: string) => void | Promise<void>) => {
+      submitHandler.current = handler;
+
+      return () => {
+        if (submitHandler.current === handler) {
+          submitHandler.current = null;
+        }
+      };
+    },
+    [],
+  );
+
+  const viewContext: Context = {
+    host,
+    refresh,
+    search: {
+      value: query,
+      setValue: setSearchValue,
+      onSubmit: onSearchSubmit,
+    },
+  };
 
   const openAddons = () => {
     setActiveCommand(null);
@@ -47,22 +80,14 @@ export default function Palette() {
   };
 
   const openCommandView = (command: Command, input: string) => {
+    submitHandler.current = null;
+
     setActiveCommand(command);
     setActiveAddonIcon(undefined);
     setActiveAddonName(undefined);
     setQuery(input);
-
-    if (command.id === "settings.open") {
-      setActiveView(
-        createElement(SettingsView, {
-          context,
-          onManageAddons: openAddons,
-        }),
-      );
-      return;
-    }
-
-    setActiveView(command.view?.(input, context) ?? null);
+    setSelected(0);
+    setActiveView(null);
   };
 
   const openSettings = () => {
@@ -75,7 +100,18 @@ export default function Palette() {
 
   const resolved = registry.resolve(query);
   const effectiveCommand = activeCommand;
-  const inlineView = activeView;
+
+  const inlineView = activeCommand?.view
+    ? activeCommand.id === "settings.open"
+      ? createElement(SettingsView, {
+          context: viewContext,
+          onManageAddons: openAddons,
+        })
+      : activeCommand.view(query, viewContext)
+    : activeView;
+
+  const isScoped = Boolean(activeCommand || activeView);
+
   const headerActive = effectiveCommand || activeAddonName || inlineView;
   const EffectiveIcon =
     effectiveCommand?.id === "settings.open" ||
@@ -84,7 +120,10 @@ export default function Palette() {
       : effectiveCommand?.icon;
 
   let items: Item[];
-  if (!query.trim()) {
+
+  if (isScoped) {
+    items = [];
+  } else if (!query.trim()) {
     items = registry
       .resolve("")
       .filter(({ command }) => !command.hiddenOnHome)
@@ -204,6 +243,8 @@ export default function Palette() {
     setActiveAddonIcon(undefined);
     setActiveAddonName(undefined);
     setQuery("");
+    submitHandler.current = null;
+    setSelected(0);
   };
 
   useEffect(() => {
@@ -240,23 +281,31 @@ export default function Palette() {
     return host.addons.onChanged(() => {
       void host.addons.list().then((list) => {
         setAddons(list);
-        if (query.trim()) {
-          void host.addons.resolve(query).then(setAddonResults);
-        }
       });
     });
   }, [host, query]);
 
   useEffect(() => {
-    if (!query.trim()) {
+    if (isScoped || !query.trim()) {
       setAddonResults([]);
       return;
     }
+
+    let active = true;
+
     const timer = setTimeout(() => {
-      void host.addons.resolve(query).then(setAddonResults);
+      void host.addons.resolve(query).then((results) => {
+        if (active) {
+          setAddonResults(results);
+        }
+      });
     }, 40);
-    return () => clearTimeout(timer);
-  }, [host, query]);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [host, query, isScoped]);
 
   const activateItem = (index: number) => {
     const item = items[index];
@@ -287,6 +336,16 @@ export default function Palette() {
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
+    if (isScoped && event.key === "Enter" && !event.nativeEvent.isComposing) {
+      const handler = submitHandler.current;
+
+      if (handler) {
+        event.preventDefault();
+        void handler(query);
+        return;
+      }
+    }
+
     if (event.key === "Escape") {
       if (inlineView || activeView) {
         closeView();
@@ -294,11 +353,13 @@ export default function Palette() {
         void host.hide();
       }
     }
-    if (event.key === "Enter" && !inlineView && !activeCommand)
+    if (event.key === "Enter" && !isScoped) {
+      event.preventDefault();
       activateItem(selected);
+    }
     const step =
       event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    if (step && items.length) {
+    if (!isScoped && step && items.length) {
       event.preventDefault();
       setSelected((current) => (current + step + items.length) % items.length);
     }
@@ -343,6 +404,11 @@ export default function Palette() {
           onKeyDown={onKeyDown}
           onChange={(event) => {
             const next = event.target.value;
+            if (isScoped) {
+              setQuery(next);
+              setSelected(0);
+              return;
+            }
             if (activeCommand?.prefix) {
               setQuery(
                 next.startsWith(activeCommand.prefix)
@@ -439,8 +505,13 @@ export default function Palette() {
             aria-label="Clear"
             onClick={() => {
               setQuery("");
-              setActiveView(null);
-              setActiveCommand(null);
+              setSelected(0);
+
+              if (!isScoped) {
+                setActiveView(null);
+                setActiveCommand(null);
+              }
+
               inputRef.current?.focus();
             }}
           >
