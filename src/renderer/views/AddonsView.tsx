@@ -12,7 +12,7 @@ import {
   ResultList,
   Row,
   Tabs,
-} from "../../../addon-sdk/ui.tsx";
+} from "../../../addon-sdk/src/ui.tsx";
 
 export function AddonsView({ context }: { context: Context }) {
   const { addons } = context.host;

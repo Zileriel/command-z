@@ -13,7 +13,7 @@ import { settings as settingsExtension } from "../extensions/settings/index.ts";
 import { SettingsView } from "./views/SettingsView.tsx";
 import { AddonsView } from "./views/AddonsView.tsx";
 import { AddonViewHost } from "./views/AddonViewHost.tsx";
-import { ErrorMessage, LoadingState } from "../../addon-sdk/ui.tsx";
+import { ErrorMessage, LoadingState } from "../../addon-sdk/src/ui.tsx";
 
 const registry = new Registry();
 extensions.forEach((extension) => registry.register(extension));

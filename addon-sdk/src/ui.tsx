@@ -207,7 +207,8 @@ export function useEditor(
   const [text, setText] = useState(initial);
   useSubmit(search, (value) => {
     const next = value || text;
-    setText(action?.(next) ?? next);
+    const result = action?.(next);
+    setText(typeof result === "string" ? result : next);
     if (value) search.setValue("");
   });
   return [text, setText] as const;
