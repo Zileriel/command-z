@@ -1,0 +1,19 @@
+{
+  "id": "gideon",
+  "name": "Gideon",
+  "version": "1.0.0",
+  "description": "Personal Desktop AI Assistant",
+  "entry": "entry.cjs",
+  "view": "view.tsx",
+  "icon": "icon.svg",
+  "commands": [
+    {
+      "id": "chat",
+      "name": "Gideon",
+      "description": "Chat with your AI assistant",
+      "match": "^gideon$",
+      "priority": 95,
+      "view": "view.tsx"
+    }
+  ]
+}

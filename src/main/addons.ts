@@ -131,7 +131,6 @@ export function createAddonManager(directory: string) {
         "github",
         "chatgpt",
         "vscode",
-        "gideon",
       ]) {
         await rm(path.join(root, obsolete), {
           recursive: true,
