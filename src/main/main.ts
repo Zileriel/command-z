@@ -512,6 +512,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on("will-quit", () => globalShortcut.unregisterAll());
   app.on("will-quit", stopLowLevelHook);
   app.on("will-quit", () => runner.stop());
+  app.on("will-quit", () => addons.dispose());
 
   void app.whenReady().then(async () => {
     app.dock?.hide();

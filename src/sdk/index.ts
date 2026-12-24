@@ -58,6 +58,7 @@ export interface AddonResult {
   priority: number;
   prefix?: string;
   canRun: boolean;
+  fallback?: boolean;
 }
 
 export interface Host {
@@ -132,6 +133,7 @@ export interface Item {
   prefix?: string;
   commandId?: string;
   priority?: number;
+  fallback?: boolean;
 }
 export interface Command {
   id: string;

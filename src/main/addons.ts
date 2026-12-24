@@ -34,12 +34,34 @@ export function createAddonManager(
 ) {
   const root = path.join(directory, "addons");
   const sdkDirectory = app.isPackaged
-    ? path.join(app.getAppPath(), "addon-sdk")
+    ? path.join(process.resourcesPath, "addon-sdk")
     : path.resolve(process.cwd(), "addon-sdk");
   const processes = new Map<string, ReturnType<typeof utilityProcess.fork>>();
   const readyProcesses = new Map<string, Promise<void>>();
   const pending = new Map<string, (value: unknown) => void>();
   let ensureBuiltinsPromise: Promise<void> | undefined;
+
+  const stopProcess = async (id: string) => {
+    const child = processes.get(id);
+    processes.delete(id);
+    readyProcesses.delete(id);
+    if (!child) return;
+    await new Promise<void>((done) => {
+      const timer = setTimeout(done, 2000);
+      const finish = () => {
+        clearTimeout(timer);
+        done();
+      };
+      child.once("exit", finish);
+      if (!child.kill()) finish();
+    });
+  };
+
+  const dispose = () => {
+    for (const child of processes.values()) child.kill();
+    processes.clear();
+    readyProcesses.clear();
+  };
 
   const startProcess = (
     id: string,
@@ -180,6 +202,20 @@ export function createAddonManager(
 
       const catalog = await discoverBuiltinAddons();
 
+      for (const { directory: source, manifest } of catalog) {
+        const current = await readManifest(path.join(root, manifest.id));
+        if (current?.builtin && current.version !== manifest.version) {
+          await install(source, {
+            builtin: true,
+            initialize: false,
+            replace: true,
+            enabled: current.enabled === true,
+          }).catch((error) =>
+            console.error(`Could not update ${manifest.id}:`, error),
+          );
+        }
+      }
+
       const migrated = await readFile(migrationFile, "utf8")
         .then(() => true)
         .catch(() => false);
@@ -256,6 +292,8 @@ export function createAddonManager(
     options: {
       builtin?: boolean;
       initialize?: boolean;
+      replace?: boolean;
+      enabled?: boolean;
     } = {},
   ): Promise<AddonInfo | null> => {
     if (options.initialize !== false) {
@@ -273,6 +311,13 @@ export function createAddonManager(
     }
 
     const target = path.join(root, manifest.id);
+
+    if (!options.replace && (await readManifest(target))) {
+      throw new Error(
+        `${manifest.name} is already installed. Uninstall it first.`,
+      );
+    }
+
     const staging = path.join(root, `.${manifest.id}.installing`);
     const previous = path.join(root, `.${manifest.id}.previous`);
 
@@ -293,7 +338,7 @@ export function createAddonManager(
           {
             ...manifest,
             builtin: options.builtin === true,
-            enabled: true,
+            enabled: options.enabled ?? true,
           },
           null,
           2,
@@ -304,11 +349,7 @@ export function createAddonManager(
       const existing = await readManifest(target);
 
       if (existing) {
-        const child = processes.get(manifest.id);
-        processes.delete(manifest.id);
-        readyProcesses.delete(manifest.id);
-        child?.kill();
-
+        await stopProcess(manifest.id);
         await rename(target, previous);
       }
 
@@ -403,20 +444,14 @@ export function createAddonManager(
       "utf8",
     );
     if (!enabled) {
-      const child = processes.get(id);
-      processes.delete(id);
-      readyProcesses.delete(id);
-      child?.kill();
+      await stopProcess(id);
     } else if (manifest.entry) {
       void startProcess(manifest.id, dir, manifest.entry);
     }
   };
 
   const remove = async (id: string) => {
-    const child = processes.get(id);
-    processes.delete(id);
-    readyProcesses.delete(id);
-    child?.kill();
+    await stopProcess(id);
     await rm(path.join(root, id), { recursive: true, force: true });
   };
 
@@ -444,6 +479,8 @@ export function createAddonManager(
         jsxFragment: "React.Fragment",
         target: "es2022",
         external: ["react", "react/*"],
+        alias: { "command-z-addon/ui": path.join(sdkDirectory, "ui.tsx") },
+        loader: { ".woff": "dataurl", ".woff2": "dataurl", ".ttf": "dataurl" },
         nodePaths: [path.join(dir, "node_modules")],
       });
       const js = compiled.outputFiles.find(
@@ -475,8 +512,10 @@ export function createAddonManager(
     style.textContent = ${JSON.stringify(css)};
   })();
 `;
-    } catch {
-      return null;
+    } catch (error) {
+      throw new Error(
+        `Could not compile ${id}: ${error instanceof Error ? error.message : error}`,
+      );
     }
   };
 
@@ -497,7 +536,9 @@ export function createAddonManager(
           const lower = text.toLowerCase();
           const matcher = command.match ? new RegExp(command.match, "i") : null;
 
-          const nameMatches = command.name.toLowerCase().includes(lower);
+          const nameMatches =
+            lower.length > 1 &&
+            ` ${command.name.toLowerCase()}`.includes(` ${lower}`);
 
           if (!command.fallback && !nameMatches && !matcher?.test(text)) {
             continue;
@@ -513,6 +554,7 @@ export function createAddonManager(
           priority: command.priority ?? 82,
           prefix,
           view: command.view ?? manifest.view,
+          fallback: command.fallback === true,
           canRun: Boolean(manifest.entry && !command.view && !manifest.view),
           image: addon.icon,
         });
@@ -545,6 +587,10 @@ export function createAddonManager(
           const command = manifest.commands?.find(
             (entry) => entry.id === value.commandId,
           );
+          const duplicate = results.findIndex(
+            (result) => result.key === `${addon.id}:${value.commandId}`,
+          );
+          if (duplicate >= 0) results.splice(duplicate, 1);
           results.push({
             addonId: addon.id,
             commandId: value.commandId ?? "addon",
@@ -556,30 +602,19 @@ export function createAddonManager(
             priority: value.priority ?? command?.priority ?? 82,
             prefix: value.prefix ?? command?.prefix,
             canRun: true,
+            fallback: command?.fallback === true,
           });
         }
       }
     }
-    const fallbackKeys = new Set(
-      (await list())
-        .filter((addon) => addon.enabled)
-        .flatMap((addon) =>
-          addon.commands
-            .filter((command) => command.fallback)
-            .map((command) => `${addon.id}:${command.id}`),
-        ),
+    const prefixed = results.filter(
+      (result) => result.prefix && input.trim().startsWith(result.prefix),
     );
-
-    const primary = results.filter(
-      (result) => !fallbackKeys.has(`${result.addonId}:${result.commandId}`),
-    );
-
-    const fallbacks = results.filter((result) =>
-      fallbackKeys.has(`${result.addonId}:${result.commandId}`),
-    );
-
-    return (primary.length ? primary : fallbacks).sort(
-      (a, b) => b.priority - a.priority || a.title.localeCompare(b.title),
+    return (prefixed.length ? prefixed : results).sort(
+      (a, b) =>
+        Number(a.fallback) - Number(b.fallback) ||
+        b.priority - a.priority ||
+        a.title.localeCompare(b.title),
     );
   };
 
@@ -671,7 +706,11 @@ export function createAddonManager(
   ): Promise<AddonInfo | null> => {
     await mkdir(directory, { recursive: true });
     await cp(
-      path.resolve(process.cwd(), "examples", "hello-addon"),
+      path.join(
+        app.isPackaged ? process.resourcesPath : process.cwd(),
+        "examples",
+        "hello-addon",
+      ),
       directory,
       { recursive: true },
     ).catch(() => {});
@@ -695,5 +734,6 @@ export function createAddonManager(
     execute,
     catalog,
     createTemplate,
+    dispose,
   };
 }

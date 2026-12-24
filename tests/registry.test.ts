@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Registry } from "../src/core/command-registry.ts";
 import { calculate } from "../src/extensions/calculator/calculator.ts";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 test("prefix and fallback", () => {
   const r = new Registry();
@@ -120,39 +121,21 @@ test("smart search includes fallback alongside matches", () => {
     ["apps.search", "web.search"],
   );
 });
-test("builtin addon catalog is separated and complete", async () => {
-  const { addonCatalog } = await import("../src/main/addon-catalog.ts");
-  assert.equal(
-    addonCatalog.some((addon) => addon.id === "json-formatter"),
-    true,
-  );
-  assert.equal(
-    addonCatalog.some((addon) => addon.id === "markdown-editor"),
-    true,
-  );
-  assert.equal(
-    addonCatalog.some((addon) => addon.id === "unit-converter"),
-    true,
-  );
-  assert.equal(
-    addonCatalog.some((addon) => addon.id === "github"),
-    false,
-  );
-  assert.equal(
-    addonCatalog.some((addon) => addon.id === "chatgpt"),
-    false,
-  );
-  assert.equal(
-    addonCatalog.some((addon) => addon.id === "vscode"),
-    false,
-  );
-  assert.equal(
-    addonCatalog.some((addon) => addon.id === "gideon"),
-    false,
-  );
-  assert.equal(addonCatalog.length >= 18, true);
-  assert.equal(
-    new Set(addonCatalog.map((addon) => addon.id)).size,
-    addonCatalog.length,
-  );
+test("every builtin addon is complete", () => {
+  const ids = readdirSync("builtin-addons");
+  assert.ok(ids.length >= 18);
+  for (const id of ids) {
+    const dir = `builtin-addons/${id}`;
+    const manifest = JSON.parse(readFileSync(`${dir}/addon.json`, "utf8"));
+    assert.equal(manifest.id, id);
+    const files = [
+      manifest.icon,
+      manifest.view,
+      manifest.entry,
+      "README.md",
+      ...manifest.commands.map((command: { view?: string }) => command.view),
+    ];
+    for (const file of files.filter(Boolean))
+      assert.ok(existsSync(`${dir}/${file}`), `${id}: ${file}`);
+  }
 });
