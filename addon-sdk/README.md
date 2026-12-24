@@ -58,4 +58,6 @@ export default function HelloView({ addonName }: AddonViewProps) {
 
 Views can import React libraries. Install their dependencies in the addon folder; Command-Z bundles them when compiling the view. React itself is provided by the host.
 
+Shared components and the `useSubmit` and `useEditor` hooks are imported from `command-z-addon/ui`. Their styles are included automatically.
+
 Install the addon folder through Settings. Command-Z runs the addon entry script in an isolated utility process.

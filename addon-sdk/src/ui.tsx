@@ -1,0 +1,214 @@
+import { useEffect, useRef, useState } from "react";
+import type {
+  ButtonHTMLAttributes,
+  HTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
+import "./styles/ui.css";
+
+const cx = (...names: (string | false | undefined)[]) =>
+  names.filter(Boolean).join(" ");
+type Div = HTMLAttributes<HTMLDivElement>;
+
+export function Button({
+  variant,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cx("cz-button", variant && "cz-primary", className)}
+    />
+  );
+}
+export function IconButton({
+  label,
+  className,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      {...props}
+      className={cx("cz-button cz-icon", className)}
+    />
+  );
+}
+export function Input({
+  className,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={cx("cz-field", className)} />;
+}
+export function TextArea({
+  className,
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      spellCheck={false}
+      {...props}
+      className={cx("cz-field cz-area", className)}
+    />
+  );
+}
+export function Select({
+  className,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={cx("cz-field", className)} />;
+}
+export function Checkbox({
+  label,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
+  return (
+    <label className="cz-check">
+      <input {...props} type="checkbox" />
+      {label}
+    </label>
+  );
+}
+export function Tabs({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: string[];
+  value: string;
+  onChange: (tab: string) => void;
+}) {
+  return (
+    <div className="cz-row" role="tablist">
+      {tabs.map((tab) => (
+        <Button
+          key={tab}
+          role="tab"
+          aria-selected={tab === value}
+          onClick={() => onChange(tab)}
+        >
+          {tab}
+        </Button>
+      ))}
+    </div>
+  );
+}
+export function Card({ className, ...props }: Div) {
+  return <div {...props} className={cx("cz-card", className)} />;
+}
+export function Section({
+  title,
+  actions,
+  children,
+}: {
+  title?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="cz-stack">
+      {(title || actions) && (
+        <div className="cz-row cz-between">
+          <h3 className="cz-title">{title}</h3>
+          <div className="cz-row">{actions}</div>
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+export function Stack({ className, ...props }: Div) {
+  return <div {...props} className={cx("cz-stack", className)} />;
+}
+export function Row({ className, ...props }: Div) {
+  return <div {...props} className={cx("cz-row", className)} />;
+}
+export function Divider() {
+  return <hr className="cz-divider" />;
+}
+export function EmptyState({ children }: { children: ReactNode }) {
+  return <div className="cz-state">{children}</div>;
+}
+export function LoadingState({ label = "Loading…" }: { label?: string }) {
+  return (
+    <div className="cz-state" role="status">
+      {label}
+    </div>
+  );
+}
+export function ErrorMessage({ children }: { children: ReactNode }) {
+  return children ? (
+    <div className="cz-error" role="alert">
+      {children}
+    </div>
+  ) : null;
+}
+export function CodeBlock({ children }: { children: ReactNode }) {
+  return <pre className="cz-code">{children}</pre>;
+}
+export function ResultList({ className, ...props }: Div) {
+  return <div {...props} className={cx("cz-results", className)} />;
+}
+export function ResultItem({
+  title,
+  subtitle,
+  icon,
+  actions,
+  onClick,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  icon?: ReactNode;
+  actions?: ReactNode;
+  onClick?: () => void;
+}) {
+  return (
+    <Card className="cz-result" onClick={onClick}>
+      {icon}
+      <div className="cz-copy">
+        <strong>{title}</strong>
+        {subtitle && <small>{subtitle}</small>}
+      </div>
+      {actions}
+    </Card>
+  );
+}
+
+interface Search {
+  value: string;
+  setValue(value: string): void;
+  onSubmit(handler: (value: string) => void | Promise<void>): () => void;
+}
+
+export function useSubmit(
+  search: Search,
+  handler: (value: string) => void | Promise<void>,
+) {
+  const latest = useRef(handler);
+  latest.current = handler;
+  useEffect(
+    () => search.onSubmit((value) => latest.current(value)),
+    [search.onSubmit],
+  );
+}
+
+export function useEditor(
+  search: Search,
+  action?: (text: string) => string | void,
+  initial = "",
+) {
+  const [text, setText] = useState(initial);
+  useSubmit(search, (value) => {
+    const next = value || text;
+    setText(action?.(next) ?? next);
+    if (value) search.setValue("");
+  });
+  return [text, setText] as const;
+}

@@ -48,6 +48,12 @@ export interface AddonHost {
     setEnabled(id: string, enabled: boolean): Promise<void>;
     remove(id: string): Promise<void>;
     readReadme(id: string): Promise<string | null>;
+    execute(
+      addonId: string,
+      commandId: string,
+      itemId: string,
+      input: string,
+    ): Promise<unknown>;
     createTemplate(): Promise<AddonInfo | null>;
     onChanged(listener: () => void): () => void;
     openBrowser(): void;

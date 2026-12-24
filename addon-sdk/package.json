@@ -1,6 +1,13 @@
 {
   "name": "command-z-addon",
   "version": "0.1.0",
-  "main": "index.js",
-  "types": "index.d.ts"
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./ui": "./src/ui.tsx"
+  }
 }

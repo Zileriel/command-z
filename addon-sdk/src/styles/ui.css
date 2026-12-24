@@ -1,0 +1,145 @@
+.cz-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  font-size: 12px;
+}
+.cz-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.cz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cz-between {
+  justify-content: space-between;
+}
+.cz-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.cz-button,
+.cz-field,
+.cz-card,
+.cz-code {
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: inherit;
+}
+.cz-button {
+  min-height: 30px;
+  padding: 0 11px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+.cz-button:hover:not(:disabled),
+.cz-button[aria-selected="true"] {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.cz-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cz-primary {
+  border-color: #8196ff88;
+  background: #7188f02e;
+}
+.cz-icon {
+  width: 30px;
+  padding: 0;
+}
+.cz-field {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 9px;
+  font: inherit;
+}
+.cz-field:focus-visible,
+.cz-button:focus-visible {
+  outline: 2px solid #8297ff;
+  outline-offset: 1px;
+}
+.cz-field option {
+  background: Canvas;
+  color: CanvasText;
+}
+.cz-area {
+  width: 100%;
+  height: 190px;
+  padding: 10px;
+  resize: vertical;
+  font:
+    12px/1.6 Consolas,
+    monospace;
+}
+.cz-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cz-title {
+  margin: 0;
+  font-size: 12px;
+}
+.cz-card {
+  padding: 9px;
+}
+.cz-divider {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.cz-state {
+  padding: 20px;
+  text-align: center;
+  opacity: 0.65;
+}
+.cz-error {
+  padding: 8px 10px;
+  border: 1px solid #ef444466;
+  border-radius: 8px;
+  background: #ef444418;
+}
+.cz-code {
+  margin: 0;
+  padding: 10px;
+  max-height: 150px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    11px/1.6 Consolas,
+    monospace;
+}
+.cz-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cz-result {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cz-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cz-copy small {
+  overflow: hidden;
+  opacity: 0.65;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
