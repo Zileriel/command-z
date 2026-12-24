@@ -2,7 +2,5 @@
   "name": "command-z-gideon-addon",
   "private": true,
   "version": "1.0.0",
-  "dependencies": {
-    "gideon": "file:../../../gideon"
-  }
+  "dependencies": {}
 }

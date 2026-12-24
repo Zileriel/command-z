@@ -122,21 +122,6 @@ export function createAddonManager(directory: string) {
     if (ensureBuiltinsPromise) return ensureBuiltinsPromise;
     ensureBuiltinsPromise = (async () => {
       await mkdir(root, { recursive: true });
-      for (const obsolete of [
-        "dev-tools",
-        "text-tools",
-        "image-tools",
-        "design-tools",
-        "app-launchers",
-        "github",
-        "chatgpt",
-        "vscode",
-      ]) {
-        await rm(path.join(root, obsolete), {
-          recursive: true,
-          force: true,
-        }).catch(() => {});
-      }
       for (const item of addonCatalog) {
         const dir = path.join(root, item.id);
         const manifestPath = path.join(dir, "addon.json");
@@ -202,7 +187,11 @@ export function createAddonManager(directory: string) {
         builtin: manifest.builtin,
       });
       if (manifest.enabled && manifest.entry && !processes.has(manifest.id)) {
-        void startProcess(manifest.id, dir, manifest.entry);
+        const processDirectory = manifest.builtin
+          ? path.resolve(process.cwd(), "builtin-addons", manifest.id)
+          : dir;
+
+        void startProcess(manifest.id, processDirectory, manifest.entry);
       }
     }
     return addons.sort((a, b) => a.name.localeCompare(b.name));
@@ -245,7 +234,11 @@ export function createAddonManager(directory: string) {
       readyProcesses.delete(id);
       child?.kill();
     } else if (manifest.entry) {
-      await startProcess(id, dir, manifest.entry);
+      const processDirectory = manifest.builtin
+        ? path.resolve(process.cwd(), "builtin-addons", manifest.id)
+        : dir;
+
+      await startProcess(id, processDirectory, manifest.entry);
     }
   };
 
