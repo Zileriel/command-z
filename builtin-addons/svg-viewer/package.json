@@ -1,0 +1,10 @@
+{
+  "name": "svg-viewer",
+  "version": "1.1.0",
+  "display": "SVG Viewer",
+  "description": "Preview and inspect SVG markup.",
+  "category": "Design",
+  "icon": "icon.svg",
+  "main": "index.cjs",
+  "defaultInstalled": false
+}

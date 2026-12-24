@@ -1,0 +1,10 @@
+{
+  "name": "uuid-generator",
+  "version": "1.1.0",
+  "display": "UUID Generator",
+  "description": "Generate random UUID values.",
+  "category": "Tools",
+  "icon": "icon.svg",
+  "main": "index.cjs",
+  "defaultInstalled": false
+}

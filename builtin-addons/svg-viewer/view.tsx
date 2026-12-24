@@ -1,6 +1,6 @@
 import React from "react";
-import type { AddonViewProps } from "command-z-addon";
-import { Card, TextArea, useEditor } from "command-z-addon/ui";
+import type { AddonViewProps } from "command-z";
+import { Card, TextArea, useEditor } from "command-z/ui";
 import "./style.css";
 
 const sample =

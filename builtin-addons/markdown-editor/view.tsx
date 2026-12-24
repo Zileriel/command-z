@@ -1,8 +1,8 @@
 import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { AddonViewProps } from "command-z-addon";
-import { Button, Card, Row, TextArea, useEditor } from "command-z-addon/ui";
+import type { AddonViewProps } from "command-z";
+import { Button, Card, Row, TextArea, useEditor } from "command-z/ui";
 import "./style.css";
 
 const sample =

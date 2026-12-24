@@ -1,12 +1,6 @@
 import React, { useState } from "react";
-import type { AddonViewProps } from "command-z-addon";
-import {
-  Button,
-  ErrorMessage,
-  Row,
-  TextArea,
-  useEditor,
-} from "command-z-addon/ui";
+import type { AddonViewProps } from "command-z";
+import { Button, ErrorMessage, Row, TextArea, useEditor } from "command-z/ui";
 
 export default function View({ search, host }: AddonViewProps) {
   const [output, setOutput] = useState("");

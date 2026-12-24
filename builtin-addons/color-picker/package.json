@@ -1,0 +1,10 @@
+{
+  "name": "color-picker",
+  "version": "1.1.0",
+  "display": "Color Picker",
+  "description": "Pick and convert colors.",
+  "category": "Design",
+  "icon": "icon.svg",
+  "main": "index.cjs",
+  "defaultInstalled": false
+}

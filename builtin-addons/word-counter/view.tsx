@@ -1,6 +1,6 @@
 import React from "react";
-import type { AddonViewProps } from "command-z-addon";
-import { Card, Row, TextArea, useEditor } from "command-z-addon/ui";
+import type { AddonViewProps } from "command-z";
+import { Card, Row, TextArea, useEditor } from "command-z/ui";
 
 export default function View({ search }: AddonViewProps) {
   const [text, setText] = useEditor(search);

@@ -1,0 +1,10 @@
+{
+  "name": "word-counter",
+  "version": "1.1.0",
+  "display": "Word Counter",
+  "description": "Count words, characters, lines, and paragraphs.",
+  "category": "Text",
+  "icon": "icon.svg",
+  "main": "index.cjs",
+  "defaultInstalled": false
+}

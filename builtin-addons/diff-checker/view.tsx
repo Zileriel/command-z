@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { diffLines } from "diff";
-import { Button, EmptyState, Row, TextArea } from "command-z-addon/ui";
+import { Button, EmptyState, Row, TextArea } from "command-z/ui";
 import "./style.css";
 
 export default function View() {

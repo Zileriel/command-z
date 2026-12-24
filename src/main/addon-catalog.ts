@@ -1,21 +1,19 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { app } from "electron";
-import type { AddonInfo } from "../sdk/index.ts";
 
 export interface AddonManifest {
-  id: string;
   name: string;
   version: string;
+  display: string;
   description?: string;
+  author?: string;
   category?: string;
   icon?: string;
-  entry?: string;
-  view?: string;
+  main?: string;
   builtin?: boolean;
   defaultInstalled?: boolean;
   enabled?: boolean;
-  commands?: AddonInfo["commands"];
 }
 
 export function getBuiltinAddonDirectory() {
@@ -27,10 +25,15 @@ export function getBuiltinAddonDirectory() {
 export async function readAddonManifest(directory: string) {
   try {
     const manifest = JSON.parse(
-      await readFile(path.join(directory, "addon.json"), "utf8"),
+      await readFile(path.join(directory, "package.json"), "utf8"),
     ) as AddonManifest;
 
-    if (!manifest.id || !manifest.name || !manifest.version) {
+    if (
+      !manifest.name ||
+      !manifest.version ||
+      !manifest.display ||
+      !/^[a-z0-9][a-z0-9._-]*$/i.test(manifest.name)
+    ) {
       return null;
     }
 
@@ -51,7 +54,7 @@ export async function discoverBuiltinAddons() {
         const directory = path.join(root, entry.name);
         const manifest = await readAddonManifest(directory);
 
-        if (!manifest || manifest.id !== entry.name) {
+        if (!manifest || manifest.name !== entry.name) {
           return null;
         }
 

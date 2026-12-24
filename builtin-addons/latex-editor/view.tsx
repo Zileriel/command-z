@@ -1,14 +1,8 @@
 import React from "react";
 import { renderToString } from "katex";
 import "katex/dist/katex.min.css";
-import type { AddonViewProps } from "command-z-addon";
-import {
-  Button,
-  ErrorMessage,
-  Row,
-  TextArea,
-  useEditor,
-} from "command-z-addon/ui";
+import type { AddonViewProps } from "command-z";
+import { Button, ErrorMessage, Row, TextArea, useEditor } from "command-z/ui";
 import "./style.css";
 
 const sample = String.raw`E = mc^2`;

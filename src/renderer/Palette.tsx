@@ -11,9 +11,9 @@ import type {
 } from "../sdk/index.ts";
 import { settings as settingsExtension } from "../extensions/settings/index.ts";
 import { SettingsView } from "./views/SettingsView.tsx";
-import { AddonsView } from "./views/AddonsView.tsx";
 import { AddonViewHost } from "./views/AddonViewHost.tsx";
 import { ErrorMessage, LoadingState } from "../../addon-sdk/src/ui.tsx";
+import { AddonsView, type AddonsViewState } from "./views/AddonsView.tsx";
 
 const registry = new Registry();
 extensions.forEach((extension) => registry.register(extension));
@@ -28,8 +28,15 @@ interface AddonTarget {
 }
 
 type ActiveView =
-  | { type: "addons" }
+  | { type: "addons"; state: AddonsViewState }
   | ({ type: "addon"; source: string | null; error?: string } & AddonTarget);
+
+interface NavigationEntry {
+  query: string;
+  selected: number;
+  activeView: ActiveView | null;
+  activeCommand: Command | null;
+}
 
 export default function Palette() {
   const [query, setQuery] = useState("");
@@ -39,6 +46,7 @@ export default function Palette() {
   const [addons, setAddons] = useState<AddonInfo[]>([]);
   const [addonResults, setAddonResults] = useState<AddonResult[]>([]);
   const [activeCommand, setActiveCommand] = useState<Command | null>(null);
+  const [navigation, setNavigation] = useState<NavigationEntry[]>([]);
 
   const openRequest = useRef(0);
   const activeAddonIcon =
@@ -87,23 +95,88 @@ export default function Palette() {
     },
   };
 
+  const pushCurrentView = () => {
+    setNavigation((current) => [
+      ...current,
+      {
+        query,
+        selected,
+        activeView,
+        activeCommand,
+      },
+    ]);
+  };
+
   const resetView = (input = "") => {
     openRequest.current++;
     submitHandler.current = null;
+    setNavigation([]);
     setActiveView(null);
     setActiveCommand(null);
     setQuery(input);
     setSelected(0);
   };
 
+  const goBack = () => {
+    if (activeView?.type === "addons" && activeView.state.detailId) {
+      setActiveView({
+        ...activeView,
+        state: {
+          ...activeView.state,
+          detailId: null,
+          detailTab: "Overview",
+        },
+      });
+      return;
+    }
+
+    const previous = navigation.at(-1);
+
+    if (!previous) {
+      resetView();
+      return;
+    }
+
+    openRequest.current++;
+    submitHandler.current = null;
+    setNavigation((current) => current.slice(0, -1));
+    setQuery(previous.query);
+    setSelected(previous.selected);
+    setActiveView(previous.activeView);
+    setActiveCommand(previous.activeCommand);
+  };
+
   const openAddons = () => {
-    resetView();
-    setActiveView({ type: "addons" });
+    pushCurrentView();
+    openRequest.current++;
+    submitHandler.current = null;
+    setActiveCommand(null);
+    setActiveView({
+      type: "addons",
+      state: {
+        tab: "Browse",
+        detailId: null,
+        detailTab: "Overview",
+      },
+    });
+    setQuery("");
+    setSelected(0);
+  };
+
+  const updateAddonsState = (state: AddonsViewState) => {
+    setActiveView((current) =>
+      current?.type === "addons" ? { ...current, state } : current,
+    );
   };
 
   const openCommandView = (command: Command, input: string) => {
-    resetView(input);
+    pushCurrentView();
+    openRequest.current++;
+    submitHandler.current = null;
+    setActiveView(null);
     setActiveCommand(command);
+    setQuery(input);
+    setSelected(0);
   };
 
   const openAddon = async (
@@ -120,17 +193,30 @@ export default function Palette() {
       );
       return;
     }
-    resetView(keepInput ? input : "");
+
+    pushCurrentView();
+    openRequest.current++;
+    submitHandler.current = null;
+    setActiveCommand(null);
+
     const request = openRequest.current;
     const view: ActiveView = { type: "addon", ...target, source: null };
+
     setActiveView(view);
+    setQuery(keepInput ? input : "");
+    setSelected(0);
+
     try {
       const source = await host.addons.readView(target.addonId, target.view);
       if (!source) throw new Error("This addon view is unavailable.");
-      if (request === openRequest.current) setActiveView({ ...view, source });
+
+      if (request === openRequest.current) {
+        setActiveView({ ...view, source });
+      }
     } catch (reason) {
-      if (request === openRequest.current)
+      if (request === openRequest.current) {
         setActiveView({ ...view, error: String(reason) });
+      }
     }
   };
 
@@ -152,7 +238,11 @@ export default function Palette() {
       activeCommand.view(query, viewContext)
     )
   ) : activeView?.type === "addons" ? (
-    <AddonsView context={viewContext} />
+    <AddonsView
+      context={viewContext}
+      state={activeView.state}
+      onStateChange={updateAddonsState}
+    />
   ) : activeView?.type === "addon" ? (
     activeView.error ? (
       <ErrorMessage>{activeView.error}</ErrorMessage>
@@ -202,7 +292,7 @@ export default function Palette() {
             .map((command) => ({
               key: `addon:${addon.id}:${command.id}`,
               title: command.name,
-              subtitle: command.description ?? addon.name,
+              subtitle: command.description ?? addon.display,
               prefix: command.prefix,
               image: addon.icon,
               run: () =>
@@ -211,7 +301,7 @@ export default function Palette() {
                   commandId: command.id,
                   itemId: `${addon.id}:${command.id}`,
                   name: command.name,
-                  view: command.view ?? addon.view,
+                  view: command.view,
                   icon: addon.icon,
                 }),
             })),
@@ -377,11 +467,15 @@ export default function Palette() {
 
     if (event.key === "Escape") {
       if (inlineView || activeView) {
-        closeView();
+        goBack();
       } else {
         void host.hide();
       }
+
+      event.preventDefault();
+      return;
     }
+
     if (event.key === "Enter" && !isScoped) {
       event.preventDefault();
       activateItem(selected);
@@ -404,7 +498,7 @@ export default function Palette() {
               className="search-back"
               aria-label="Back"
               onClick={() => {
-                closeView();
+                goBack();
                 inputRef.current?.focus();
               }}
             >
@@ -471,7 +565,7 @@ export default function Palette() {
                   addon.commands.map((entry) => ({ addon, entry })),
                 )
                 .find(({ entry }) => entry.prefix === prefix);
-              const view = found && (found.entry.view ?? found.addon.view);
+              const view = found && found.entry.view;
               if (found && view) {
                 void openAddon(
                   {
@@ -552,7 +646,21 @@ export default function Palette() {
           )}
         </ul>
       )}
-      {effectiveCommand || inlineView ? (
+      {activeView?.type === "addons" ? (
+        <footer className="palette-footer addons-footer">
+          <div className="addons-footer-actions">
+            <button type="button" onClick={() => void host.addons.install()}>
+              Install folder
+            </button>
+            <button
+              type="button"
+              onClick={() => void host.addons.createTemplate()}
+            >
+              Create addon
+            </button>
+          </div>
+        </footer>
+      ) : effectiveCommand || inlineView ? (
         <footer className="palette-footer">
           {effectiveCommand?.id === "apps.launch" ? (
             <>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import type { AddonViewProps } from "command-z-addon";
+import type { AddonViewProps } from "command-z";
 import {
   Button,
   Checkbox,
@@ -8,7 +8,7 @@ import {
   Row,
   Select,
   useSubmit,
-} from "command-z-addon/ui";
+} from "command-z/ui";
 import "./style.css";
 
 const presets = ["1280x720", "1920x1080", "1080x1080", "1080x1350"];

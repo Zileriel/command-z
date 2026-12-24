@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import type { AddonViewProps } from "command-z-addon";
-import { Button, Card, Input, Select, useSubmit } from "command-z-addon/ui";
+import type { AddonViewProps } from "command-z";
+import { Button, Card, Input, Select, useSubmit } from "command-z/ui";
 import "./style.css";
 
 export default function View({ search }: AddonViewProps) {

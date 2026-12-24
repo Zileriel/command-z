@@ -1,0 +1,17 @@
+const { Addon, Command } = require("command-z");
+
+const addon = new Addon();
+
+addon.register(
+  new Command({
+    id: "patterns",
+    name: "Regex Patterns",
+    description: "Use common regex patterns",
+    priority: 82,
+    category: "Tools",
+    match: "\\bregex patterns?\\b|^patterns$",
+    view: "view.tsx",
+  }),
+);
+
+addon.start();

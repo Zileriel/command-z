@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import type { AddonViewProps } from "command-z-addon";
+import type { AddonViewProps } from "command-z";
 import {
   Button,
   Card,
@@ -7,7 +7,7 @@ import {
   ErrorMessage,
   Row,
   useSubmit,
-} from "command-z-addon/ui";
+} from "command-z/ui";
 import "./style.css";
 
 type State = {

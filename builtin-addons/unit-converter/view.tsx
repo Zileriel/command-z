@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import type { AddonViewProps } from "command-z-addon";
+import type { AddonViewProps } from "command-z";
 import {
   Card,
   IconButton,
@@ -7,7 +7,7 @@ import {
   Row,
   Select,
   useSubmit,
-} from "command-z-addon/ui";
+} from "command-z/ui";
 import {
   convertValue,
   formatUnitValue,

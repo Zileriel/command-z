@@ -1,7 +1,9 @@
-const { defineAddon } = require("command-z-addon");
+const { Addon, Command } = require("command-z-addon");
 
-defineAddon(require("./addon.json"), [
-  {
+const addon = new Addon();
+
+addon.register(
+  new Command({
     id: "hello",
     name: "Say hello",
     description: "Open the Hello Addon screen",
@@ -18,5 +20,7 @@ defineAddon(require("./addon.json"), [
         view: "view.tsx",
       },
     ],
-  },
-]);
+  }),
+);
+
+addon.start();

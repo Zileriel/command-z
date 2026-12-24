@@ -1,0 +1,10 @@
+{
+  "name": "duplicate-lines",
+  "version": "1.1.0",
+  "display": "Remove Duplicate Lines",
+  "description": "Remove repeated lines from text.",
+  "category": "Text",
+  "icon": "icon.svg",
+  "main": "index.cjs",
+  "defaultInstalled": false
+}

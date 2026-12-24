@@ -1,0 +1,10 @@
+{
+  "name": "hello-addon",
+  "version": "1.0.0",
+  "display": "Hello Addon",
+  "description": "Example Command-Z addon",
+  "author": "Your name",
+  "category": "Addons",
+  "icon": "icon.svg",
+  "main": "index.cjs"
+}

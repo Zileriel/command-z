@@ -1,6 +1,6 @@
 import React from "react";
-import type { AddonViewProps } from "command-z-addon";
-import { Button, Row, TextArea, useEditor } from "command-z-addon/ui";
+import type { AddonViewProps } from "command-z";
+import { Button, Row, TextArea, useEditor } from "command-z/ui";
 
 const unique = (text: string) => [...new Set(text.split(/\r?\n/))].join("\n");
 

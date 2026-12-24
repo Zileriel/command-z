@@ -1,0 +1,10 @@
+{
+  "name": "html-to-pdf",
+  "version": "1.1.0",
+  "display": "HTML to PDF",
+  "description": "Render HTML and print it to PDF.",
+  "category": "Design",
+  "icon": "icon.svg",
+  "main": "index.cjs",
+  "defaultInstalled": false
+}

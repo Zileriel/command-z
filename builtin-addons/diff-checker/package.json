@@ -1,8 +1,14 @@
 {
-  "name": "command-z-diff-checker",
+  "name": "diff-checker",
   "private": true,
   "version": "1.1.0",
   "dependencies": {
     "diff": "^8.0.2"
-  }
+  },
+  "display": "Diff Checker",
+  "description": "Compare text and show additions and removals.",
+  "category": "Tools",
+  "icon": "icon.svg",
+  "main": "index.cjs",
+  "defaultInstalled": false
 }

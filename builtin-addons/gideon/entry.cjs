@@ -1,4 +1,4 @@
-const { defineAddon } = require("command-z-addon");
+const { Addon, Command } = require("command-z");
 const path = require("node:path");
 const os = require("node:os");
 
@@ -98,62 +98,62 @@ async function start(chat, prompt) {
   }
 }
 
-defineAddon(
-  {
-    id: "gideon",
-    name: "Gideon",
-    version: "1.0.0",
-    entry: "entry.cjs",
+const addon = new Addon();
+
+addon.register(
+  new Command({
+    id: "chat",
+    name: "Ask Gideon",
+    description: "Ask Gideon anything",
+    match: /.+/s,
+    priority: 10,
+    fallback: true,
     view: "view.tsx",
-  },
-  [
-    {
-      id: "chat",
-      name: "Gideon",
-      description: "Chat with your AI assistant",
-      match: /.+/s,
-      priority: 10,
-      fallback: true,
-      view: "view.tsx",
 
-      resolve: (input) => [
-        {
-          key: "gideon:chat",
-          title: "Ask Gideon",
-          subtitle: input.trim(),
-          view: "view.tsx",
-          priority: 10,
-        },
-      ],
-      execute({ input, itemId }) {
-        try {
-          const action = JSON.parse(input || "{}");
-          const chat = getChat(itemId || "default");
-
-          if (action.type === "send" && typeof action.prompt === "string")
-            void start(chat, action.prompt);
-          else if (action.type === "cancel") chat.handle?.cancel();
-          else if (action.type === "new" && !chat.busy) {
-            chats.delete(itemId || "default");
-            return snapshot(getChat(itemId || "default"));
-          } else if (action.type === "approval") {
-            const interruption = chat.approvals.get(action.id);
-            if (interruption && chat.handle) {
-              chat.approvals.delete(action.id);
-              if (action.approve) chat.handle.approve(interruption);
-              else chat.handle.reject(interruption);
-            }
-          }
-          return snapshot(chat);
-        } catch (error) {
-          return {
-            messages: [],
-            busy: false,
-            approvals: [],
-            error: String(error),
-          };
-        }
+    resolve: (input) => [
+      {
+        key: "gideon:chat",
+        title: "Ask Gideon",
+        subtitle: input.trim(),
+        view: "view.tsx",
+        priority: 10,
       },
+    ],
+
+    execute({ input, itemId }) {
+      try {
+        const action = JSON.parse(input || "{}");
+        const chat = getChat(itemId || "default");
+
+        if (action.type === "send" && typeof action.prompt === "string") {
+          void start(chat, action.prompt);
+        } else if (action.type === "cancel") {
+          chat.handle?.cancel();
+        } else if (action.type === "new" && !chat.busy) {
+          chats.delete(itemId || "default");
+          return snapshot(getChat(itemId || "default"));
+        } else if (action.type === "approval") {
+          const interruption = chat.approvals.get(action.id);
+
+          if (interruption && chat.handle) {
+            chat.approvals.delete(action.id);
+
+            if (action.approve) chat.handle.approve(interruption);
+            else chat.handle.reject(interruption);
+          }
+        }
+
+        return snapshot(chat);
+      } catch (error) {
+        return {
+          messages: [],
+          busy: false,
+          approvals: [],
+          error: String(error),
+        };
+      }
     },
-  ],
+  }),
 );
+
+addon.start();

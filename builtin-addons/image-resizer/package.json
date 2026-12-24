@@ -1,0 +1,10 @@
+{
+  "name": "image-resizer",
+  "version": "1.1.0",
+  "display": "Image Resizer",
+  "description": "Resize images locally.",
+  "category": "Images",
+  "icon": "icon.svg",
+  "main": "index.cjs",
+  "defaultInstalled": false
+}

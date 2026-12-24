@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import type { AddonViewProps } from "command-z-addon";
+import type { AddonViewProps } from "command-z";
 import {
   EmptyState,
   ResultItem,
   ResultList,
   Select,
   useSubmit,
-} from "command-z-addon/ui";
+} from "command-z/ui";
 
 type Pattern = {
   name: string;

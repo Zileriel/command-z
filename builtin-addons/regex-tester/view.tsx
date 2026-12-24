@@ -1,12 +1,12 @@
 import React, { useState } from "react";
-import type { AddonViewProps } from "command-z-addon";
+import type { AddonViewProps } from "command-z";
 import {
   CodeBlock,
   EmptyState,
   ErrorMessage,
   TextArea,
   useSubmit,
-} from "command-z-addon/ui";
+} from "command-z/ui";
 
 export default function View({ search, host }: AddonViewProps) {
   const [text, setText] = useState("Hello regex world");

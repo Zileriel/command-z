@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
-import type { AddonViewProps } from "command-z-addon";
-import { Button, EmptyState, Row, useEditor } from "command-z-addon/ui";
+import type { AddonViewProps } from "command-z";
+import { Button, EmptyState, Row, useEditor } from "command-z/ui";
 
 const cases: Record<string, (text: string) => string> = {
   UPPERCASE: (text) => text.toUpperCase(),

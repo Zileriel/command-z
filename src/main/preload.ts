@@ -28,6 +28,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
     },
     installBuiltin: (id: string) =>
       ipcRenderer.invoke("addons-install-builtin", id),
+    getConfig: (id: string) => ipcRenderer.invoke("addons-get-config", id),
+    setConfig: (id: string, key: string, value: unknown) =>
+      ipcRenderer.invoke("addons-set-config", id, key, value),
   },
   settings: {
     getAll: () => ipcRenderer.invoke("settings-get-all"),

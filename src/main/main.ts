@@ -608,3 +608,12 @@ ipcMain.handle("addons-install-builtin", async (_event, id: string) => {
   window.webContents.send("addons-changed");
   return installed;
 });
+
+ipcMain.handle("addons-get-config", (_event, id: string) =>
+  addons.getConfig(id),
+);
+ipcMain.handle(
+  "addons-set-config",
+  (_event, id: string, key: string, value: unknown) =>
+    addons.setConfig(id, key, value),
+);

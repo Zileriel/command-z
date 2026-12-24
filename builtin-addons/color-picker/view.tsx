@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import type { AddonViewProps } from "command-z-addon";
+import type { AddonViewProps } from "command-z";
 import {
   Button,
   Card,
@@ -8,7 +8,7 @@ import {
   ResultList,
   Row,
   useSubmit,
-} from "command-z-addon/ui";
+} from "command-z/ui";
 import "./style.css";
 
 interface EyeDropperResult {
@@ -130,7 +130,10 @@ export default function View({ search, host }: AddonViewProps) {
             type="color"
             value={color}
             aria-label="Select color"
-            onChange={(event) => updateColor(event.target.value)}
+            onChange={(event) => {
+              const value = event.target.value;
+              queueMicrotask(() => updateColor(value));
+            }}
           />
         </label>
 

@@ -1,22 +1,138 @@
-function defineAddon(manifest, commands = []) {
-  const port = process.parentPort;
+class Command {
+  constructor(options) {
+    if (!options?.id || !options?.name) {
+      throw new Error("A command requires an id and name.");
+    }
 
-  if (!port) {
-    throw new Error("command-z-addon must run as an addon utility process");
+    this.id = options.id;
+    this.name = options.name;
+    this.description = options.description;
+    this.prefix = options.prefix;
+    this.priority = options.priority ?? 82;
+    this.category = options.category;
+    this.fallback = options.fallback ?? false;
+    this.matchEmpty = options.matchEmpty ?? false;
+    this.hiddenOnHome = options.hiddenOnHome ?? false;
+    this.match = options.match;
+    this.view = options.view;
+    this.resolve = options.resolve;
+    this.execute = options.execute;
   }
 
-  const commandMap = new Map(commands.map((command) => [command.id, command]));
+  toJSON() {
+    return {
+      id: this.id,
+      name: this.name,
+      description: this.description,
+      prefix: this.prefix,
+      priority: this.priority,
+      category: this.category,
+      fallback: this.fallback,
+      matchEmpty: this.matchEmpty,
+      hiddenOnHome: this.hiddenOnHome,
+      match:
+        this.match instanceof RegExp
+          ? this.match.source
+          : typeof this.match === "string"
+            ? this.match
+            : undefined,
+      view: this.view,
+      canRun: Boolean(this.execute),
+    };
+  }
+}
 
-  const pendingHostCalls = new Map();
-  let nextHostCall = 0;
+class Addon {
+  constructor(options = {}) {
+    this.commands = new Map();
+    this.configSchema = new Map();
+    this.started = false;
+    this.port = process.parentPort;
 
-  function callHost(method, ...args) {
-    const requestId = `host:${++nextHostCall}`;
+    if (!this.port) {
+      throw new Error("command-z must run as an addon utility process");
+    }
+
+    this.pendingHostCalls = new Map();
+    this.nextHostCall = 0;
+
+    this.host = Object.freeze({
+      copy: (text) => this.callHost("copy", text),
+      openUrl: (url) => this.callHost("openUrl", url),
+      hide: () => this.callHost("hide"),
+    });
+
+    this.config = Object.freeze({
+      register: (definitions) => this.registerConfig(definitions),
+      get: (id) => this.callHost("configGet", id),
+      set: (id, value) => this.callHost("configSet", id, value),
+    });
+
+    this.port.on("message", ({ data: message }) => {
+      void this.handleMessage(message);
+    });
+  }
+
+  register(command) {
+    if (!(command instanceof Command)) {
+      throw new TypeError("Addon.register() expects a Command instance.");
+    }
+
+    if (this.started) {
+      throw new Error("Commands must be registered before addon.start().");
+    }
+
+    if (this.commands.has(command.id)) {
+      throw new Error(`Duplicate command id: ${command.id}`);
+    }
+
+    this.commands.set(command.id, command);
+    return this;
+  }
+
+  registerConfig(definitions) {
+    if (this.started) {
+      throw new Error("Configuration must be registered before addon.start().");
+    }
+
+    for (const definition of definitions) {
+      if (!definition?.id || !definition?.type) {
+        throw new Error("Each config option requires an id and type.");
+      }
+
+      if (this.configSchema.has(definition.id)) {
+        throw new Error(`Duplicate config option: ${definition.id}`);
+      }
+
+      const allowed = ["string", "number", "boolean", "select"];
+
+      if (!allowed.includes(definition.type)) {
+        throw new Error(`Unsupported config type: ${definition.type}`);
+      }
+
+      this.configSchema.set(definition.id, {
+        id: definition.id,
+        label: definition.label ?? definition.id,
+        description: definition.description,
+        type: definition.type,
+        default: definition.default,
+        options: definition.options,
+        min: definition.min,
+        max: definition.max,
+        step: definition.step,
+        placeholder: definition.placeholder,
+      });
+    }
+
+    return this;
+  }
+
+  callHost(method, ...args) {
+    const requestId = `host:${++this.nextHostCall}`;
 
     return new Promise((resolve, reject) => {
-      pendingHostCalls.set(requestId, { resolve, reject });
-
-      port.postMessage({
+      this.pendingHostCalls.set(requestId, { resolve, reject });
+      this.port.postMessage({
         type: "host-call",
         requestId,
         method,
@@ -25,61 +141,40 @@ function defineAddon(manifest, commands = []) {
     });
   }
 
-  const host = Object.freeze({
-    copy: (text) => callHost("copy", text),
-    openUrl: (url) => callHost("openUrl", url),
-    hide: () => callHost("hide"),
-  });
+  start() {
+    if (this.started) return this;
+    this.started = true;
 
-  port.postMessage({
-    type: "addon-ready",
-    manifest: {
-      ...manifest,
-      commands: commands.map((command) => ({
-        id: command.id,
-        name: command.name,
-        description: command.description,
-        prefix: command.prefix,
-        priority: command.priority,
-        category: command.category,
-        fallback: command.fallback,
-        matchEmpty: command.matchEmpty,
-        hiddenOnHome: command.hiddenOnHome,
-        placement: command.placement,
-        match:
-          command.match instanceof RegExp
-            ? command.match.source
-            : typeof command.match === "string"
-              ? command.match
-              : undefined,
-        view: command.view,
-      })),
-    },
-  });
+    this.port.postMessage({
+      type: "addon-ready",
+      commands: [...this.commands.values()].map((command) => command.toJSON()),
+      config: [...this.configSchema.values()],
+    });
 
-  port.on("message", async ({ data: message }) => {
-    if (message?.type === "host-result") {
-      const pending = pendingHostCalls.get(message.requestId);
+    return this;
+  }
 
+  async handleMessage(message) {
+    if (!message) return;
+
+    if (message.type === "host-result") {
+      const pending = this.pendingHostCalls.get(message.requestId);
       if (!pending) return;
 
-      pendingHostCalls.delete(message.requestId);
+      this.pendingHostCalls.delete(message.requestId);
 
-      if (message.error) {
-        pending.reject(new Error(message.error));
-      } else {
-        pending.resolve(message.result);
-      }
+      if (message.error) pending.reject(new Error(message.error));
+      else pending.resolve(message.result);
 
       return;
     }
 
-    if (message?.type === "resolve") {
+    if (message.type === "resolve") {
       try {
         const input = String(message.input ?? "");
         const results = [];
 
-        for (const command of commands) {
+        for (const command of this.commands.values()) {
           const matches =
             command.match instanceof RegExp
               ? new RegExp(command.match.source, command.match.flags).test(
@@ -94,13 +189,14 @@ function defineAddon(manifest, commands = []) {
           if (!matches) continue;
 
           if (command.resolve) {
-            const resolved = await command.resolve(input, host);
+            const resolved = await command.resolve(input, this.host);
 
             for (const item of resolved ?? []) {
               results.push({
                 ...item,
                 commandId: command.id,
                 view: item.view ?? command.view,
+                canRun: Boolean(command.execute),
               });
             }
           } else {
@@ -114,13 +210,13 @@ function defineAddon(manifest, commands = []) {
           }
         }
 
-        port.postMessage({
+        this.port.postMessage({
           type: "resolve-result",
           requestId: message.requestId,
           results,
         });
       } catch (error) {
-        port.postMessage({
+        this.port.postMessage({
           type: "resolve-result",
           requestId: message.requestId,
           results: [],
@@ -131,9 +227,9 @@ function defineAddon(manifest, commands = []) {
       return;
     }
 
-    if (message?.type === "execute") {
+    if (message.type === "execute") {
       try {
-        const command = commandMap.get(message.commandId);
+        const command = this.commands.get(message.commandId);
 
         if (!command?.execute) {
           throw new Error(`Command cannot execute: ${message.commandId}`);
@@ -142,23 +238,24 @@ function defineAddon(manifest, commands = []) {
         const result = await command.execute({
           input: message.input,
           itemId: message.itemId,
-          host,
+          host: this.host,
+          config: this.config,
         });
 
-        port.postMessage({
+        this.port.postMessage({
           type: "execute-result",
           requestId: message.requestId,
           result,
         });
       } catch (error) {
-        port.postMessage({
+        this.port.postMessage({
           type: "execute-result",
           requestId: message.requestId,
           error: String(error),
         });
       }
     }
-  });
+  }
 }
 
-module.exports = { defineAddon };
+module.exports = { Addon, Command };

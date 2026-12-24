@@ -23,7 +23,7 @@ default export of the file referenced by `view`.
 Use the SDK entry script:
 
 ```js
-const { defineAddon } = require("command-z-addon");
+const { defineAddon } = require("command-z");
 
 defineAddon(require("./addon.json"), [
   {
@@ -44,7 +44,7 @@ Example `view.tsx`:
 
 ```tsx
 import React from "react";
-import type { AddonViewProps } from "command-z-addon";
+import type { AddonViewProps } from "command-z";
 
 export default function HelloView({ addonName }: AddonViewProps) {
   return (
@@ -58,6 +58,6 @@ export default function HelloView({ addonName }: AddonViewProps) {
 
 Views can import React libraries. Install their dependencies in the addon folder; Command-Z bundles them when compiling the view. React itself is provided by the host.
 
-Shared components and the `useSubmit` and `useEditor` hooks are imported from `command-z-addon/ui`. Their styles are included automatically.
+Shared components and the `useSubmit` and `useEditor` hooks are imported from `command-z/ui`. Their styles are included automatically.
 
 Install the addon folder through Settings. Command-Z runs the addon entry script in an isolated utility process.

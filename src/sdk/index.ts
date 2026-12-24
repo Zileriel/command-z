@@ -19,26 +19,45 @@ export interface AppInfo {
   terminable: boolean;
 }
 
+export interface AddonConfigOption {
+  id: string;
+  label: string;
+  description?: string;
+  type: "string" | "number" | "boolean" | "select";
+  default?: string | number | boolean;
+  options?: { label: string; value: string }[];
+  min?: number;
+  max?: number;
+  step?: number;
+  placeholder?: string;
+}
+
+export interface AddonCommandInfo {
+  id: string;
+  name: string;
+  description?: string;
+  prefix?: string;
+  priority?: number;
+  category?: string;
+  match?: string;
+  view?: string;
+  fallback?: boolean;
+  matchEmpty?: boolean;
+  hiddenOnHome?: boolean;
+  canRun?: boolean;
+}
+
 export interface AddonInfo {
   id: string;
   name: string;
+  display: string;
   version: string;
+  author?: string;
   enabled: boolean;
   directory: string;
-  commands: {
-    id: string;
-    name: string;
-    description?: string;
-    prefix?: string;
-    priority?: number;
-    category?: string;
-    match?: string;
-    view?: string;
-    fallback?: boolean;
-    matchEmpty?: boolean;
-    hiddenOnHome?: boolean;
-  }[];
-  view?: string;
+  main?: string;
+  commands: AddonCommandInfo[];
+  config: AddonConfigOption[];
   icon?: string;
   category?: string;
   description?: string;
@@ -90,6 +109,8 @@ export interface Host {
     onChanged: (listener: () => void) => () => void;
     installBuiltin: (id: string) => Promise<AddonInfo | null>;
     readReadme: (id: string) => Promise<string | null>;
+    getConfig: (id: string) => Promise<Record<string, unknown>>;
+    setConfig: (id: string, key: string, value: unknown) => Promise<void>;
   };
   apps: {
     refresh: () => Promise<void>;

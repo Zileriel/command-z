@@ -1,24 +1,85 @@
-export interface AppInfo {
+export interface AddonConfigOption {
   id: string;
-  name: string;
-  icon?: string;
-  running: boolean;
-  terminable: boolean;
+  label?: string;
+  description?: string;
+  type: "string" | "number" | "boolean" | "select";
+  default?: string | number | boolean;
+  options?: { label: string; value: string }[];
+  min?: number;
+  max?: number;
+  step?: number;
+  placeholder?: string;
 }
 
-export interface ShellJob {
-  command: string;
-  output: string;
-  running: boolean;
-  code: number | null;
-  shell: string;
-  cwd: string;
-  history: string[];
+export interface AddonResultItem {
+  key?: string;
+  title: string;
+  subtitle?: string;
+  image?: string;
+  view?: string;
+  canRun?: boolean;
+}
+
+export interface AddonHost {
+  copy(text: string): Promise<void>;
+  openUrl(url: string): Promise<void>;
+  hide(): Promise<void>;
+}
+
+export interface CommandOptions {
+  id: string;
+  name: string;
+  description?: string;
+  prefix?: string;
+  priority?: number;
+  category?: string;
+  fallback?: boolean;
+  matchEmpty?: boolean;
+  hiddenOnHome?: boolean;
+  match?: RegExp | string | ((input: string) => boolean);
+  view?: string;
+
+  resolve?(
+    input: string,
+    host: AddonHost,
+  ): AddonResultItem[] | Promise<AddonResultItem[]>;
+
+  execute?(context: {
+    input: string;
+    itemId?: string;
+    host: AddonHost;
+    config: AddonConfig;
+  }): unknown | Promise<unknown>;
+}
+
+export declare class Command {
+  constructor(options: CommandOptions);
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface AddonConfig {
+  register(options: AddonConfigOption[]): unknown;
+  get<T = unknown>(id: string): Promise<T>;
+  set(id: string, value: unknown): Promise<void>;
+}
+
+export interface AddonOptions {
+  name?: string;
+}
+
+export declare class Addon {
+  constructor(options?: AddonOptions);
+  readonly config: AddonConfig;
+  readonly host: AddonHost;
+  register(command: Command): this;
+  start(): this;
 }
 
 export interface AddonInfo {
   id: string;
   name: string;
+  display: string;
   version: string;
   description?: string;
   category?: string;
@@ -27,11 +88,13 @@ export interface AddonInfo {
   installed: boolean;
 }
 
-export interface AddonHost {
-  copy(text: string): Promise<void>;
-  openUrl(url: string): Promise<void>;
-  hide(): Promise<void>;
+export interface AddonViewSearch {
+  value: string;
+  setValue(value: string): void;
+  onSubmit(handler: (value: string) => void | Promise<void>): () => void;
+}
 
+export interface AddonViewHost extends AddonHost {
   settings: {
     getAll(): Promise<Record<string, unknown>>;
     set(key: string, value: unknown): Promise<void>;
@@ -54,9 +117,10 @@ export interface AddonHost {
       itemId: string,
       input: string,
     ): Promise<unknown>;
+    getConfig(id: string): Promise<Record<string, unknown>>;
+    setConfig(id: string, key: string, value: unknown): Promise<void>;
     createTemplate(): Promise<AddonInfo | null>;
     onChanged(listener: () => void): () => void;
-    openBrowser(): void;
   };
 
   apps: {
@@ -82,69 +146,28 @@ export interface AddonHost {
   };
 }
 
-export interface AddonViewSearch {
-  value: string;
-  setValue(value: string): void;
-
-  onSubmit(handler: (value: string) => void | Promise<void>): () => void;
-}
-
 export interface AddonViewProps {
   addonId: string;
   addonName: string;
-  host: AddonHost;
+  host: AddonViewHost;
   search: AddonViewSearch;
   refresh(): void;
 }
 
-export interface AddonManifest {
+export interface AppInfo {
   id: string;
   name: string;
-  version: string;
-  description?: string;
-  category?: string;
   icon?: string;
-  entry?: string;
-  view?: string;
-  defaultInstalled?: boolean;
+  running: boolean;
+  terminable: boolean;
 }
 
-export interface AddonResultItem {
-  key?: string;
-  title: string;
-  subtitle?: string;
-  image?: string;
-  view?: string;
-  canRun?: boolean;
+export interface ShellJob {
+  command: string;
+  output: string;
+  running: boolean;
+  code: number | null;
+  shell: string;
+  cwd: string;
+  history: string[];
 }
-
-export interface AddonCommand {
-  id: string;
-  name: string;
-  description?: string;
-  prefix?: string;
-  priority?: number;
-  category?: string;
-  fallback?: boolean;
-  matchEmpty?: boolean;
-  hiddenOnHome?: boolean;
-  placement?: "results" | "footer";
-  match?: RegExp | string | ((input: string) => boolean);
-  view?: string;
-
-  resolve?(
-    input: string,
-    host: Pick<AddonHost, "copy" | "openUrl" | "hide">,
-  ): AddonResultItem[] | Promise<AddonResultItem[]>;
-
-  execute?(context: {
-    input: string;
-    itemId?: string;
-    host: Pick<AddonHost, "copy" | "openUrl" | "hide">;
-  }): unknown | Promise<unknown>;
-}
-
-export function defineAddon(
-  manifest: AddonManifest,
-  commands: AddonCommand[],
-): void;
