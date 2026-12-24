@@ -27,7 +27,19 @@ let tray: Tray | undefined;
 let quitting = false;
 let hookStarted = false;
 const settings = createSettingsStore(app.getPath("userData"));
-const addons = createAddonManager(app.getPath("userData"));
+const addons = createAddonManager(app.getPath("userData"), {
+  async copy(text) {
+    clipboard.writeText(text);
+  },
+
+  async openUrl(url) {
+    await shell.openExternal(url);
+  },
+
+  async hide() {
+    window?.hide();
+  },
+});
 let capturingShortcut = false;
 
 function saveLastPosition(): void {
@@ -585,4 +597,10 @@ ipcMain.handle("files-pick-text", async () => {
     name: path.basename(filePath),
     content,
   };
+});
+
+ipcMain.handle("addons-install-builtin", async (_event, id: string) => {
+  const installed = await addons.installBuiltin(id);
+  window.webContents.send("addons-changed");
+  return installed;
 });

@@ -2,7 +2,7 @@
   "id": "gideon",
   "name": "Gideon",
   "version": "1.0.0",
-  "description": "Personal Desktop AI Assistant",
+  "description": "Personal desktop AI assistant",
   "category": "AI",
   "entry": "entry.cjs",
   "view": "view.tsx",
@@ -13,7 +13,8 @@
       "name": "Ask Gideon",
       "description": "Ask Gideon anything",
       "match": ".+",
-      "priority": 1000,
+      "fallback": true,
+      "priority": 10,
       "view": "view.tsx"
     }
   ]

@@ -15,7 +15,7 @@
       "prefix": "",
       "priority": 82,
       "category": "Tools",
-      "match": "regex|regular expression",
+      "match": "^(regex|regexp|regex tester|regular expression tester)$",
       "view": "view.tsx"
     }
   ],

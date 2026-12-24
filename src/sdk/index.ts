@@ -34,12 +34,17 @@ export interface AddonInfo {
     category?: string;
     match?: string;
     view?: string;
+    fallback?: boolean;
+    matchEmpty?: boolean;
+    hiddenOnHome?: boolean;
   }[];
   view?: string;
   icon?: string;
   category?: string;
   description?: string;
   builtin?: boolean;
+  installed: boolean;
+  readme?: string;
 }
 
 export interface AddonResult {
@@ -82,6 +87,8 @@ export interface Host {
     catalog: () => Promise<AddonInfo[]>;
     createTemplate: () => Promise<AddonInfo | null>;
     onChanged: (listener: () => void) => () => void;
+    installBuiltin: (id: string) => Promise<AddonInfo | null>;
+    readReadme: (id: string) => Promise<string | null>;
   };
   apps: {
     refresh: () => Promise<void>;

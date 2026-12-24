@@ -1,39 +1,37 @@
-import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+  rename,
+} from "node:fs/promises";
 import path from "node:path";
 import { app, utilityProcess } from "electron";
 import { build } from "esbuild";
+import {
+  discoverBuiltinAddons,
+  readAddonManifest,
+  type AddonManifest,
+} from "./addon-catalog.ts";
 import type { AddonInfo, AddonResult } from "../sdk/index.ts";
-import { addonCatalog } from "./addon-catalog.ts";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 
 const execFileAsync = promisify(execFile);
 
-interface Manifest {
-  id: string;
-  name: string;
-  version: string;
-  entry?: string;
-  view?: string;
-  icon?: string;
-  description?: string;
-  category?: string;
-  builtin?: boolean;
-  enabled?: boolean;
-  commands?: {
-    id: string;
-    name: string;
-    description?: string;
-    prefix?: string;
-    priority?: number;
-    category?: string;
-    match?: string;
-    view?: string;
-  }[];
-}
+type Manifest = AddonManifest;
 
-export function createAddonManager(directory: string) {
+export function createAddonManager(
+  directory: string,
+  addonHost: {
+    copy(text: string): Promise<void>;
+    openUrl(url: string): Promise<void>;
+    hide(): Promise<void>;
+  },
+) {
   const root = path.join(directory, "addons");
   const processes = new Map<string, ReturnType<typeof utilityProcess.fork>>();
   const readyProcesses = new Map<string, Promise<void>>();
@@ -72,6 +70,52 @@ export function createAddonManager(directory: string) {
         results?: unknown[];
         result?: unknown;
       }) => {
+        if (message.type === "host-call") {
+          const request = message as {
+            type: "host-call";
+            requestId: string;
+            method: keyof typeof addonHost;
+            args: unknown[];
+          };
+
+          const allowed = new Set(["copy", "openUrl", "hide"]);
+
+          if (!allowed.has(request.method)) {
+            child.postMessage({
+              type: "host-result",
+              requestId: request.requestId,
+              error: `Unsupported host method: ${request.method}`,
+            });
+
+            return;
+          }
+
+          void Promise.resolve()
+            .then(() =>
+              (
+                addonHost[request.method] as (
+                  ...args: unknown[]
+                ) => Promise<void>
+              )(...request.args),
+            )
+            .then(
+              (result) =>
+                child.postMessage({
+                  type: "host-result",
+                  requestId: request.requestId,
+                  result,
+                }),
+              (error) =>
+                child.postMessage({
+                  type: "host-result",
+                  requestId: request.requestId,
+                  error: String(error),
+                }),
+            );
+
+          return;
+        }
+
         if (message.type === "addon-ready") {
           clearTimeout(readyTimeout);
           resolveReady();
@@ -123,66 +167,66 @@ export function createAddonManager(directory: string) {
     }
   };
 
+  const migrationFile = path.join(directory, "addon-lifecycle-v2");
+
   const ensureBuiltins = async () => {
     if (ensureBuiltinsPromise) return ensureBuiltinsPromise;
+
     ensureBuiltinsPromise = (async () => {
       await mkdir(root, { recursive: true });
-      for (const item of addonCatalog) {
-        const dir = path.join(root, item.id);
-        const manifestPath = path.join(dir, "addon.json");
-        let enabled = false;
-        try {
-          const existing = JSON.parse(
-            await readFile(manifestPath, "utf8"),
-          ) as Manifest;
-          enabled = existing.enabled === true;
-        } catch {}
-        await mkdir(dir, { recursive: true });
-        const source = path.resolve(process.cwd(), "builtin-addons", item.id);
-        await cp(source, dir, {
-          recursive: true,
-          force: true,
-          filter: (sourcePath) => path.basename(sourcePath) !== "node_modules",
-        });
-        await writeFile(
-          manifestPath,
-          JSON.stringify(
-            {
-              ...item,
-              view: "view.tsx",
-              enabled,
-              builtin: true,
-            },
-            null,
-            2,
-          ),
-          "utf8",
-        );
-        await installDependencies(dir);
-      }
-    })();
-    await ensureBuiltinsPromise;
-  };
 
-  const readManifest = async (dir: string) => {
+      const catalog = await discoverBuiltinAddons();
+
+      const migrated = await readFile(migrationFile, "utf8")
+        .then(() => true)
+        .catch(() => false);
+
+      if (migrated) return;
+
+      for (const { manifest } of catalog) {
+        const installedDir = path.join(root, manifest.id);
+        const existing = await readManifest(installedDir);
+
+        if (existing?.builtin && existing.enabled === false) {
+          await rm(installedDir, { recursive: true, force: true });
+        }
+      }
+
+      for (const { directory: source, manifest } of catalog) {
+        if (!manifest.defaultInstalled) continue;
+
+        const target = path.join(root, manifest.id);
+
+        if (!(await readManifest(target))) {
+          await install(source, { builtin: true, initialize: false });
+        }
+      }
+
+      await writeFile(migrationFile, "2", "utf8");
+    })();
+
     try {
-      return JSON.parse(
-        await readFile(path.join(dir, "addon.json"), "utf8"),
-      ) as Manifest;
-    } catch {
-      return null;
+      await ensureBuiltinsPromise;
+    } catch (error) {
+      ensureBuiltinsPromise = undefined;
+      throw error;
     }
   };
+
+  const readManifest = readAddonManifest;
 
   const list = async (): Promise<AddonInfo[]> => {
     await ensureBuiltins();
     const names = await readdir(root, { withFileTypes: true });
     const addons: AddonInfo[] = [];
     for (const name of names) {
-      if (!name.isDirectory()) continue;
+      if (!name.isDirectory() || name.name.startsWith(".")) continue;
+
       const dir = path.join(root, name.name);
       const manifest = await readManifest(dir);
+
       if (!manifest) continue;
+
       addons.push({
         id: manifest.id,
         name: manifest.name,
@@ -195,6 +239,7 @@ export function createAddonManager(directory: string) {
         category: manifest.category,
         description: manifest.description,
         builtin: manifest.builtin,
+        installed: true,
       });
       if (manifest.enabled && manifest.entry && !processes.has(manifest.id)) {
         void startProcess(manifest.id, dir, manifest.entry);
@@ -203,22 +248,107 @@ export function createAddonManager(directory: string) {
     return addons.sort((a, b) => a.name.localeCompare(b.name));
   };
 
-  const install = async (source: string): Promise<AddonInfo | null> => {
-    await mkdir(root, { recursive: true });
+  const install = async (
+    source: string,
+    options: {
+      builtin?: boolean;
+      initialize?: boolean;
+    } = {},
+  ): Promise<AddonInfo | null> => {
+    if (options.initialize !== false) {
+      await ensureBuiltins();
+    }
+
     const manifest = await readManifest(source);
-    if (!manifest?.id || !manifest.name || !manifest.version) {
+
+    if (!manifest) {
       throw new Error("addon.json must include id, name, and version");
     }
-    const dir = path.join(root, manifest.id);
-    await rm(dir, { recursive: true, force: true });
-    await cp(source, dir, { recursive: true });
-    await installDependencies(dir);
-    await writeFile(
-      path.join(dir, "addon.json"),
-      JSON.stringify({ ...manifest, enabled: true }, null, 2),
-      "utf8",
+
+    if (!/^[a-z0-9][a-z0-9._-]*$/i.test(manifest.id)) {
+      throw new Error(`Invalid addon ID: ${manifest.id}`);
+    }
+
+    const target = path.join(root, manifest.id);
+    const staging = path.join(root, `.${manifest.id}.installing`);
+    const previous = path.join(root, `.${manifest.id}.previous`);
+
+    await rm(staging, { recursive: true, force: true });
+    await rm(previous, { recursive: true, force: true });
+
+    try {
+      await cp(source, staging, {
+        recursive: true,
+        filter: (file) => path.basename(file) !== "node_modules",
+      });
+
+      await installDependencies(staging);
+
+      await writeFile(
+        path.join(staging, "addon.json"),
+        JSON.stringify(
+          {
+            ...manifest,
+            builtin: options.builtin === true,
+            enabled: true,
+          },
+          null,
+          2,
+        ),
+        "utf8",
+      );
+
+      const existing = await readManifest(target);
+
+      if (existing) {
+        const child = processes.get(manifest.id);
+        processes.delete(manifest.id);
+        readyProcesses.delete(manifest.id);
+        child?.kill();
+
+        await rename(target, previous);
+      }
+
+      try {
+        await rename(staging, target);
+      } catch (error) {
+        if (existing) {
+          await rename(previous, target);
+        }
+
+        throw error;
+      }
+
+      await rm(previous, { recursive: true, force: true });
+
+      if (options.initialize === false) {
+        return null;
+      }
+
+      return (await list()).find((addon) => addon.id === manifest.id) ?? null;
+    } finally {
+      await rm(staging, { recursive: true, force: true });
+    }
+  };
+
+  const installBuiltin = async (id: string) => {
+    await ensureBuiltins();
+
+    const addon = (await discoverBuiltinAddons()).find(
+      ({ manifest }) => manifest.id === id,
     );
-    return (await list()).find((addon) => addon.id === manifest.id) ?? null;
+
+    if (!addon) {
+      throw new Error(`Unknown catalog addon: ${id}`);
+    }
+
+    const existing = await readManifest(path.join(root, id));
+
+    if (existing) {
+      return (await list()).find((entry) => entry.id === id) ?? null;
+    }
+
+    return install(addon.directory, { builtin: true });
   };
 
   const installDependencies = async (dir: string) => {
@@ -263,7 +393,11 @@ export function createAddonManager(directory: string) {
   const setEnabled = async (id: string, enabled: boolean) => {
     const dir = path.join(root, id);
     const manifest = await readManifest(dir);
-    if (!manifest) return;
+
+    if (!manifest) {
+      throw new Error(`Addon is not installed: ${id}`);
+    }
+
     await writeFile(
       path.join(dir, "addon.json"),
       JSON.stringify({ ...manifest, enabled }, null, 2),
@@ -353,21 +487,24 @@ export function createAddonManager(directory: string) {
       const manifest = await readManifest(addon.directory);
       if (!manifest) continue;
       for (const command of manifest.commands ?? []) {
-        if (manifest.entry) continue;
-
-        const prefix = command.prefix?.trim();
         const text = input.trim();
-        if (text && prefix && !text.startsWith(prefix)) continue;
-        if (text && !prefix) {
+        const prefix = command.prefix?.trim();
+
+        if (!text) {
+          if (command.hiddenOnHome) continue;
+        } else if (prefix) {
+          if (!text.startsWith(prefix)) continue;
+        } else {
+          const lower = text.toLowerCase();
           const matcher = command.match ? new RegExp(command.match, "i") : null;
-          if (
-            !command.name.toLowerCase().includes(text.toLowerCase()) &&
-            !command.description?.toLowerCase().includes(text.toLowerCase()) &&
-            !matcher?.test(text)
-          ) {
+
+          const nameMatches = command.name.toLowerCase().includes(lower);
+
+          if (!command.fallback && !nameMatches && !matcher?.test(text)) {
             continue;
           }
         }
+
         results.push({
           addonId: addon.id,
           commandId: command.id,
@@ -377,7 +514,7 @@ export function createAddonManager(directory: string) {
           priority: command.priority ?? 82,
           prefix,
           view: command.view ?? manifest.view,
-          canRun: false,
+          canRun: Boolean(manifest.entry && !command.view && !manifest.view),
           image: addon.icon,
         });
       }
@@ -424,7 +561,25 @@ export function createAddonManager(directory: string) {
         }
       }
     }
-    return results.sort(
+    const fallbackKeys = new Set(
+      (await list())
+        .filter((addon) => addon.enabled)
+        .flatMap((addon) =>
+          addon.commands
+            .filter((command) => command.fallback)
+            .map((command) => `${addon.id}:${command.id}`),
+        ),
+    );
+
+    const primary = results.filter(
+      (result) => !fallbackKeys.has(`${result.addonId}:${result.commandId}`),
+    );
+
+    const fallbacks = results.filter((result) =>
+      fallbackKeys.has(`${result.addonId}:${result.commandId}`),
+    );
+
+    return (primary.length ? primary : fallbacks).sort(
       (a, b) => b.priority - a.priority || a.title.localeCompare(b.title),
     );
   };
@@ -459,14 +614,36 @@ export function createAddonManager(directory: string) {
 
   const catalog = async (): Promise<AddonInfo[]> => {
     await ensureBuiltins();
-    const addons = await list();
-    return addons
-      .filter((addon) => addon.builtin)
-      .sort(
-        (a, b) =>
-          (a.category ?? "").localeCompare(b.category ?? "") ||
-          a.name.localeCompare(b.name),
-      );
+
+    const available = await discoverBuiltinAddons();
+    const installed = new Map((await list()).map((addon) => [addon.id, addon]));
+
+    const addons = await Promise.all(
+      available.map(async ({ directory: source, manifest }) => {
+        const current = installed.get(manifest.id);
+
+        return {
+          id: manifest.id,
+          name: manifest.name,
+          version: manifest.version,
+          directory: source,
+          commands: manifest.commands ?? [],
+          view: manifest.view,
+          icon: await iconFor(source, manifest.icon),
+          category: manifest.category,
+          description: manifest.description,
+          builtin: true,
+          installed: Boolean(current),
+          enabled: current?.enabled ?? false,
+        };
+      }),
+    );
+
+    return addons.sort(
+      (a, b) =>
+        (a.category ?? "").localeCompare(b.category ?? "") ||
+        a.name.localeCompare(b.name),
+    );
   };
 
   const createTemplate = async (
@@ -489,6 +666,7 @@ export function createAddonManager(directory: string) {
   return {
     list,
     install,
+    installBuiltin,
     setEnabled,
     remove,
     readView,

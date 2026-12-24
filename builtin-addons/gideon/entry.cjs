@@ -112,7 +112,8 @@ defineAddon(
       name: "Gideon",
       description: "Chat with your AI assistant",
       match: /.+/s,
-      priority: 1000,
+      priority: 10,
+      fallback: true,
       view: "view.tsx",
 
       resolve: (input) => [
@@ -121,7 +122,7 @@ defineAddon(
           title: "Ask Gideon",
           subtitle: input.trim(),
           view: "view.tsx",
-          priority: 1000,
+          priority: 10,
         },
       ],
       execute({ input, itemId }) {
