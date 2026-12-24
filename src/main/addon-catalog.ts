@@ -12,6 +12,7 @@ export interface AddonManifest {
   icon?: string;
   entry?: string;
   view?: string;
+  builtin?: boolean;
   defaultInstalled?: boolean;
   enabled?: boolean;
   commands?: AddonInfo["commands"];

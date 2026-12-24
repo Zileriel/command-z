@@ -1,11 +1,4 @@
-import {
-  createElement,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LuChevronLeft, LuSearch, LuSettings, LuX } from "react-icons/lu";
 import { Registry } from "../core/command-registry.ts";
 import { extensions } from "../extensions/index.ts";
@@ -24,11 +17,21 @@ import { AddonViewHost } from "./views/AddonViewHost.tsx";
 const registry = new Registry();
 extensions.forEach((extension) => registry.register(extension));
 
+type ActiveView =
+  | { type: "addons" }
+  | {
+      type: "addon";
+      id: string;
+      name: string;
+      source: string;
+      icon?: string;
+    };
+
 export default function Palette() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const [, setVersion] = useState(0);
-  const [activeView, setActiveView] = useState<ReactNode | null>(null);
+  const [activeView, setActiveView] = useState<ActiveView | null>(null);
   const [addons, setAddons] = useState<AddonInfo[]>([]);
   const [addonResults, setAddonResults] = useState<AddonResult[]>([]);
   const [activeCommand, setActiveCommand] = useState<Command | null>(null);
@@ -72,11 +75,13 @@ export default function Palette() {
   };
 
   const openAddons = () => {
+    submitHandler.current = null;
     setActiveCommand(null);
     setActiveAddonIcon(undefined);
     setActiveAddonName("Addons");
     setQuery("");
-    setActiveView(createElement(AddonsView, { context }));
+    setSelected(0);
+    setActiveView({ type: "addons" });
   };
 
   const openCommandView = (command: Command, input: string) => {
@@ -101,14 +106,22 @@ export default function Palette() {
   const resolved = registry.resolve(query);
   const effectiveCommand = activeCommand;
 
-  const inlineView = activeCommand?.view
-    ? activeCommand.id === "settings.open"
-      ? createElement(SettingsView, {
-          context: viewContext,
-          onManageAddons: openAddons,
-        })
-      : activeCommand.view(query, viewContext)
-    : activeView;
+  const inlineView = activeCommand?.view ? (
+    activeCommand.id === "settings.open" ? (
+      <SettingsView context={viewContext} onManageAddons={openAddons} />
+    ) : (
+      activeCommand.view(query, viewContext)
+    )
+  ) : activeView?.type === "addons" ? (
+    <AddonsView context={viewContext} />
+  ) : activeView?.type === "addon" ? (
+    <AddonViewHost
+      addonId={activeView.id}
+      addonName={activeView.name}
+      source={activeView.source}
+      context={viewContext}
+    />
+  ) : null;
 
   const isScoped = Boolean(activeCommand || activeView);
 
@@ -153,14 +166,13 @@ export default function Palette() {
                     if (source) {
                       setActiveAddonIcon(addon.icon);
                       setActiveAddonName(command.name);
-                      setActiveView(
-                        <AddonViewHost
-                          addonId={addon.id}
-                          addonName={command.name}
-                          source={source}
-                          context={context}
-                        />,
-                      );
+                      setActiveView({
+                        type: "addon",
+                        id: addon.id,
+                        name: command.name,
+                        source,
+                        icon: addon.icon,
+                      });
                     }
                   }
                 : undefined,
@@ -209,14 +221,13 @@ export default function Palette() {
             if (source) {
               setActiveAddonIcon(addon.image);
               setActiveAddonName(addon.title);
-              setActiveView(
-                <AddonViewHost
-                  addonId={addon.addonId}
-                  addonName={addon.title}
-                  source={source}
-                  context={context}
-                />,
-              );
+              setActiveView({
+                type: "addon",
+                id: addon.addonId,
+                name: addon.title,
+                source,
+                icon: addon.image,
+              });
             }
             return;
           }
@@ -409,25 +420,6 @@ export default function Palette() {
               setSelected(0);
               return;
             }
-            if (activeCommand?.prefix) {
-              setQuery(
-                next.startsWith(activeCommand.prefix)
-                  ? next.slice(activeCommand.prefix.length).trimStart()
-                  : next,
-              );
-              setSelected(0);
-              setActiveView(
-                activeCommand.view
-                  ? activeCommand.view(
-                      next.startsWith(activeCommand.prefix)
-                        ? next.slice(activeCommand.prefix.length).trimStart()
-                        : next,
-                      context,
-                    )
-                  : null,
-              );
-              return;
-            }
             const prefixes = [
               ...registry
                 .resolve(next)
@@ -453,14 +445,6 @@ export default function Palette() {
                 setActiveCommand(command);
                 setQuery(next.slice(prefix.length).trimStart());
                 setSelected(0);
-                setActiveView(
-                  command.view
-                    ? command.view(
-                        next.slice(prefix.length).trimStart(),
-                        context,
-                      )
-                    : null,
-                );
                 return;
               }
               const addon = addons.find(
@@ -480,14 +464,13 @@ export default function Palette() {
                     if (!source) return;
                     setActiveAddonIcon(addon.icon);
                     setActiveAddonName(name);
-                    setActiveView(
-                      <AddonViewHost
-                        addonId={addon.id}
-                        addonName={name}
-                        source={source}
-                        context={context}
-                      />,
-                    );
+                    setActiveView({
+                      type: "addon",
+                      id: addon.id,
+                      name,
+                      source,
+                      icon: addon.icon,
+                    });
                   });
                 return;
               }

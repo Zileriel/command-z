@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Preview and inspect SVG markup.",
   "category": "Design",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "svg",
       "name": "SVG Viewer",
       "description": "Preview SVG",
-      "prefix": "",
       "priority": 82,
       "category": "Design",
       "match": "svg viewer|svg",

@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Ready-made regex patterns.",
   "category": "Tools",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "patterns",
       "name": "Regex Patterns",
       "description": "Use common regex patterns",
-      "prefix": "",
       "priority": 82,
       "category": "Tools",
       "match": "regex pattern|patterns",

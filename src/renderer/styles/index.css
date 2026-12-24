@@ -1588,3 +1588,44 @@ body {
   color: #ff9ca5;
   font-size: 10px;
 }
+
+.addon-readme {
+  margin-top: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.addon-readme h1,
+.addon-readme h2,
+.addon-readme h3 {
+  margin: 18px 0 8px;
+}
+
+.addon-readme h1 {
+  font-size: 22px;
+}
+.addon-readme h2 {
+  font-size: 18px;
+}
+.addon-readme h3 {
+  font-size: 15px;
+}
+
+.addon-readme pre {
+  padding: 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: #0002;
+}
+
+.addon-readme table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.addon-readme td,
+.addon-readme th {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid #ffffff14;
+}

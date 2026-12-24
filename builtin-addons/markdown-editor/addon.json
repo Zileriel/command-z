@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Write and preview Markdown.",
   "category": "Text",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "markdown",
       "name": "Markdown Editor",
       "description": "Write Markdown",
-      "prefix": "",
       "priority": 82,
       "category": "Text",
       "match": "markdown|md",

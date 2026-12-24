@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AddonInfo, Context } from "../../sdk/index.ts";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 export function AddonsView({ context }: { context: Context }) {
   const [installed, setInstalled] = useState<AddonInfo[]>([]);
   const [catalog, setCatalog] = useState<AddonInfo[]>([]);
   const [tab, setTab] = useState<"browse" | "installed">("browse");
-  const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<AddonInfo | null>(null);
+  const [readme, setReadme] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const query = context.search?.value ?? "";
 
   const refresh = async () => {
     const [nextInstalled, nextCatalog] = await Promise.all([
@@ -22,14 +28,32 @@ export function AddonsView({ context }: { context: Context }) {
     return context.host.addons.onChanged(refresh);
   }, [context.host]);
 
+  useEffect(() => {
+    let active = true;
+
+    setReadme(null);
+
+    if (detail) {
+      void context.host.addons.readReadme(detail.id).then((content) => {
+        if (active) setReadme(content);
+      });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [context.host, detail?.id]);
+
   const visibleCatalog = useMemo(() => {
     const text = query.trim().toLowerCase();
     return catalog.filter(
       (addon) =>
-        !text ||
-        addon.name.toLowerCase().includes(text) ||
-        addon.description?.toLowerCase().includes(text) ||
-        addon.category?.toLowerCase().includes(text),
+        !addon.installed &&
+        (!text ||
+          addon.name.toLowerCase().includes(text) ||
+          addon.description?.toLowerCase().includes(text) ||
+          addon.category?.toLowerCase().includes(text) ||
+          addon.id.toLowerCase().includes(text)),
     );
   }, [catalog, query]);
 
@@ -37,10 +61,11 @@ export function AddonsView({ context }: { context: Context }) {
     const text = query.trim().toLowerCase();
     return installed.filter(
       (addon) =>
-        addon.enabled &&
-        (!text ||
-          addon.name.toLowerCase().includes(text) ||
-          addon.description?.toLowerCase().includes(text)),
+        !text ||
+        addon.name.toLowerCase().includes(text) ||
+        addon.description?.toLowerCase().includes(text) ||
+        addon.category?.toLowerCase().includes(text) ||
+        addon.id.toLowerCase().includes(text),
     );
   }, [installed, query]);
 
@@ -60,6 +85,56 @@ export function AddonsView({ context }: { context: Context }) {
     );
     await refresh();
   };
+
+  const install = async (addon: AddonInfo) => {
+    setBusy(true);
+    setError(null);
+
+    try {
+      const result = await context.host.addons.installBuiltin(addon.id);
+
+      if (result) {
+        setDetail(result);
+        setTab("installed");
+      }
+
+      await refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const uninstall = async (addon: AddonInfo) => {
+    setBusy(true);
+    setError(null);
+
+    try {
+      await context.host.addons.remove(addon.id);
+      setDetail(null);
+      setTab("browse");
+      await refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const InstallButton = ({ addon }: { addon: AddonInfo }) => (
+    <button
+      type="button"
+      className="styled-button"
+      disabled={busy}
+      onClick={(event) => {
+        event.stopPropagation();
+        void install(addon);
+      }}
+    >
+      {busy ? "Installing…" : "Install"}
+    </button>
+  );
 
   const ToggleButton = ({ addon }: { addon: AddonInfo }) => (
     <button
@@ -96,13 +171,8 @@ export function AddonsView({ context }: { context: Context }) {
             Installed
           </button>
         </div>
-        <input
-          className="addons-search"
-          value={query}
-          placeholder="Search addons"
-          onChange={(event) => setQuery(event.target.value)}
-        />
       </div>
+      {error && <p className="addon-empty">{error}</p>}
       <div className="addons-content">
         {detail ? (
           <section className="addon-detail">
@@ -124,17 +194,32 @@ export function AddonsView({ context }: { context: Context }) {
               <span>{detail.category ?? "Addons"}</span>
               <h2>{detail.name}</h2>
               <p>{detail.description ?? "Addon for Command-Z."}</p>
-              <ToggleButton addon={detail} />
+              {detail.installed ? (
+                <ToggleButton addon={detail} />
+              ) : (
+                <InstallButton addon={detail} />
+              )}
             </div>
-            <div className="addon-detail-commands">
-              <h3>Commands</h3>
-              {detail.commands.map((command) => (
-                <div key={command.id}>
-                  <span>{command.name}</span>
-                  {command.prefix && <kbd>{command.prefix}</kbd>}
-                </div>
-              ))}
-            </div>
+            <article className="addon-readme">
+              {readme ? (
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {readme}
+                </ReactMarkdown>
+              ) : (
+                <p>No README.md provided.</p>
+              )}
+            </article>
+
+            {detail.installed && (
+              <button
+                type="button"
+                className="styled-button"
+                disabled={busy}
+                onClick={() => void uninstall(detail)}
+              >
+                Uninstall addon
+              </button>
+            )}
           </section>
         ) : tab === "browse" ? (
           grouped.map(([category, addons]) => (
@@ -162,7 +247,7 @@ export function AddonsView({ context }: { context: Context }) {
                       <strong>{addon.name}</strong>
                       <small>{addon.description}</small>
                     </div>
-                    <ToggleButton addon={addon} />
+                    <InstallButton addon={addon} />
                   </article>
                 ))}
               </div>

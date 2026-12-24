@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Write and inspect LaTeX source.",
   "category": "Text",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "latex",
       "name": "LaTeX Editor",
       "description": "Write LaTeX",
-      "prefix": "",
       "priority": 82,
       "category": "Text",
       "match": "latex",

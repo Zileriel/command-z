@@ -33,6 +33,9 @@ export function createAddonManager(
   },
 ) {
   const root = path.join(directory, "addons");
+  const sdkDirectory = app.isPackaged
+    ? path.join(app.getAppPath(), "addon-sdk")
+    : path.resolve(process.cwd(), "addon-sdk");
   const processes = new Map<string, ReturnType<typeof utilityProcess.fork>>();
   const readyProcesses = new Map<string, Promise<void>>();
   const pending = new Map<string, (value: unknown) => void>();
@@ -380,14 +383,10 @@ export function createAddonManager(
       }
     }
 
-    await cp(
-      path.resolve(process.cwd(), "addon-sdk"),
-      path.join(dir, "node_modules", "command-z-addon"),
-      {
-        recursive: true,
-        force: true,
-      },
-    );
+    await cp(sdkDirectory, path.join(dir, "node_modules", "command-z-addon"), {
+      recursive: true,
+      force: true,
+    });
   };
 
   const setEnabled = async (id: string, enabled: boolean) => {
@@ -646,6 +645,27 @@ export function createAddonManager(
     );
   };
 
+  const readReadme = async (id: string): Promise<string | null> => {
+    const installedDirectory = path.join(root, id);
+    const installed = await readManifest(installedDirectory);
+
+    if (installed) {
+      return readFile(path.join(installedDirectory, "README.md"), "utf8").catch(
+        () => null,
+      );
+    }
+
+    const available = (await discoverBuiltinAddons()).find(
+      ({ manifest }) => manifest.id === id,
+    );
+
+    if (!available) return null;
+
+    return readFile(path.join(available.directory, "README.md"), "utf8").catch(
+      () => null,
+    );
+  };
+
   const createTemplate = async (
     directory: string,
   ): Promise<AddonInfo | null> => {
@@ -656,7 +676,7 @@ export function createAddonManager(
       { recursive: true },
     ).catch(() => {});
     await cp(
-      path.resolve(process.cwd(), "addon-sdk"),
+      sdkDirectory,
       path.join(directory, "node_modules", "command-z-addon"),
       { recursive: true },
     ).catch(() => {});
@@ -670,6 +690,7 @@ export function createAddonManager(
     setEnabled,
     remove,
     readView,
+    readReadme,
     resolve,
     execute,
     catalog,

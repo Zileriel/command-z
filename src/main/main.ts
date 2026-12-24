@@ -467,6 +467,9 @@ ipcMain.handle("addons-remove", (_event, id: string) =>
 ipcMain.handle("addons-read-view", (_event, id: string, view?: string) =>
   addons.readView(id, view),
 );
+ipcMain.handle("addons-read-readme", (_event, id: string) =>
+  addons.readReadme(id),
+);
 ipcMain.handle("addons-resolve", (_event, input: string) =>
   addons.resolve(input),
 );

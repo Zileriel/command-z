@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Test regular expressions and inspect matches.",
   "category": "Tools",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "regex",
       "name": "Regex Tester",
       "description": "Test regular expressions",
-      "prefix": "",
       "priority": 82,
       "category": "Tools",
       "match": "^(regex|regexp|regex tester|regular expression tester)$",

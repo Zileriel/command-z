@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Apply standard and AI-generated patches to source code.",
   "category": "Development",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "apply",
       "name": "Apply Patch",
       "description": "Preview and apply a patch to source text.",
-      "prefix": "",
       "priority": 84,
       "category": "Development",
       "match": "apply patch|patch source|patch file",

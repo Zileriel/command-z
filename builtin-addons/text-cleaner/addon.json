@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Normalize whitespace and clean text.",
   "category": "Text",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "clean",
       "name": "Text Cleaner",
       "description": "Clean text",
-      "prefix": "",
       "priority": 82,
       "category": "Text",
       "match": "clean text|text cleaner",

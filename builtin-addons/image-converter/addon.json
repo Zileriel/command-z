@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Convert between PNG, JPEG, WebP, and AVIF.",
   "category": "Images",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "convert",
       "name": "Image Converter",
       "description": "Convert an image",
-      "prefix": "",
       "priority": 82,
       "category": "Images",
       "match": "image convert|convert image|avif|webp",

@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Convert text between letter cases.",
   "category": "Text",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "case",
       "name": "Case Converter",
       "description": "Convert text case",
-      "prefix": "",
       "priority": 82,
       "category": "Text",
       "match": "case converter|uppercase|lowercase",

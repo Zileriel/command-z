@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     remove: (id: string) => ipcRenderer.invoke("addons-remove", id),
     readView: (id: string, view?: string) =>
       ipcRenderer.invoke("addons-read-view", id, view),
+    readReadme: (id: string) => ipcRenderer.invoke("addons-read-readme", id),
     resolve: (input: string) => ipcRenderer.invoke("addons-resolve", input),
     execute: (
       addonId: string,

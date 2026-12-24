@@ -4,15 +4,12 @@
   "version": "1.0.0",
   "description": "Generate random UUID values.",
   "category": "Tools",
-  "builtin": true,
-  "enabled": false,
   "icon": "icon.svg",
   "commands": [
     {
       "id": "uuid",
       "name": "UUID Generator",
       "description": "Generate a UUID",
-      "prefix": "",
       "priority": 82,
       "category": "Tools",
       "match": "uuid|guid",
