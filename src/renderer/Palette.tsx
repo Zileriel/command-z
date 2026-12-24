@@ -13,19 +13,23 @@ import { settings as settingsExtension } from "../extensions/settings/index.ts";
 import { SettingsView } from "./views/SettingsView.tsx";
 import { AddonsView } from "./views/AddonsView.tsx";
 import { AddonViewHost } from "./views/AddonViewHost.tsx";
+import { ErrorMessage, LoadingState } from "../../addon-sdk/ui.tsx";
 
 const registry = new Registry();
 extensions.forEach((extension) => registry.register(extension));
 
+interface AddonTarget {
+  addonId: string;
+  commandId: string;
+  itemId: string;
+  name: string;
+  view?: string;
+  icon?: string;
+}
+
 type ActiveView =
   | { type: "addons" }
-  | {
-      type: "addon";
-      id: string;
-      name: string;
-      source: string;
-      icon?: string;
-    };
+  | ({ type: "addon"; source: string | null; error?: string } & AddonTarget);
 
 export default function Palette() {
   const [query, setQuery] = useState("");
@@ -35,8 +39,17 @@ export default function Palette() {
   const [addons, setAddons] = useState<AddonInfo[]>([]);
   const [addonResults, setAddonResults] = useState<AddonResult[]>([]);
   const [activeCommand, setActiveCommand] = useState<Command | null>(null);
-  const [activeAddonIcon, setActiveAddonIcon] = useState<string>();
-  const [activeAddonName, setActiveAddonName] = useState<string>();
+
+  const openRequest = useRef(0);
+  const activeAddonIcon =
+    activeView?.type === "addon" ? activeView.icon : undefined;
+  const activeAddonName =
+    activeView?.type === "addon"
+      ? activeView.name
+      : activeView
+        ? "Addons"
+        : undefined;
+
   const inputRef = useRef<HTMLInputElement>(null);
 
   const host = window.electronAPI;
@@ -74,25 +87,51 @@ export default function Palette() {
     },
   };
 
-  const openAddons = () => {
+  const resetView = (input = "") => {
+    openRequest.current++;
     submitHandler.current = null;
+    setActiveView(null);
     setActiveCommand(null);
-    setActiveAddonIcon(undefined);
-    setActiveAddonName("Addons");
-    setQuery("");
+    setQuery(input);
     setSelected(0);
+  };
+
+  const openAddons = () => {
+    resetView();
     setActiveView({ type: "addons" });
   };
 
   const openCommandView = (command: Command, input: string) => {
-    submitHandler.current = null;
-
+    resetView(input);
     setActiveCommand(command);
-    setActiveAddonIcon(undefined);
-    setActiveAddonName(undefined);
-    setQuery(input);
-    setSelected(0);
-    setActiveView(null);
+  };
+
+  const openAddon = async (
+    target: AddonTarget,
+    input = "",
+    keepInput = false,
+  ) => {
+    if (!target.view) {
+      await host.addons.execute(
+        target.addonId,
+        target.commandId,
+        target.itemId,
+        input,
+      );
+      return;
+    }
+    resetView(keepInput ? input : "");
+    const request = openRequest.current;
+    const view: ActiveView = { type: "addon", ...target, source: null };
+    setActiveView(view);
+    try {
+      const source = await host.addons.readView(target.addonId, target.view);
+      if (!source) throw new Error("This addon view is unavailable.");
+      if (request === openRequest.current) setActiveView({ ...view, source });
+    } catch (reason) {
+      if (request === openRequest.current)
+        setActiveView({ ...view, error: String(reason) });
+    }
   };
 
   const openSettings = () => {
@@ -115,12 +154,18 @@ export default function Palette() {
   ) : activeView?.type === "addons" ? (
     <AddonsView context={viewContext} />
   ) : activeView?.type === "addon" ? (
-    <AddonViewHost
-      addonId={activeView.id}
-      addonName={activeView.name}
-      source={activeView.source}
-      context={viewContext}
-    />
+    activeView.error ? (
+      <ErrorMessage>{activeView.error}</ErrorMessage>
+    ) : activeView.source === null ? (
+      <LoadingState />
+    ) : (
+      <AddonViewHost
+        addonId={activeView.addonId}
+        addonName={activeView.name}
+        source={activeView.source}
+        context={viewContext}
+      />
+    )
   ) : null;
 
   const isScoped = Boolean(activeCommand || activeView);
@@ -152,32 +197,24 @@ export default function Palette() {
       ...addons
         .filter((addon) => addon.enabled)
         .flatMap((addon) =>
-          addon.commands.map((command) => {
-            const view = command.view ?? addon.view;
-            return {
+          addon.commands
+            .filter((command) => !command.hiddenOnHome)
+            .map((command) => ({
               key: `addon:${addon.id}:${command.id}`,
               title: command.name,
               subtitle: command.description ?? addon.name,
               prefix: command.prefix,
               image: addon.icon,
-              run: view
-                ? async () => {
-                    const source = await host.addons.readView(addon.id, view);
-                    if (source) {
-                      setActiveAddonIcon(addon.icon);
-                      setActiveAddonName(command.name);
-                      setActiveView({
-                        type: "addon",
-                        id: addon.id,
-                        name: command.name,
-                        source,
-                        icon: addon.icon,
-                      });
-                    }
-                  }
-                : undefined,
-            };
-          }),
+              run: () =>
+                openAddon({
+                  addonId: addon.id,
+                  commandId: command.id,
+                  itemId: `${addon.id}:${command.id}`,
+                  name: command.name,
+                  view: command.view ?? addon.view,
+                  icon: addon.icon,
+                }),
+            })),
         ),
     );
   } else {
@@ -189,6 +226,7 @@ export default function Palette() {
         icon: item.icon ?? command.icon,
         prefix: item.prefix ?? command.prefix,
         priority: command.priority,
+        fallback: command.fallback && !command.match?.(input),
         run:
           item.run ??
           (command.view ? () => openCommandView(command, input) : undefined),
@@ -199,6 +237,8 @@ export default function Palette() {
           title: command.name,
           subtitle: input,
           icon: command.icon,
+          priority: command.priority,
+          fallback: command.fallback && !command.match?.(input),
           run: () => openCommandView(command, input),
         } as Item);
       }
@@ -212,51 +252,31 @@ export default function Palette() {
         image: addon.image,
         prefix: addon.prefix,
         priority: addon.priority,
-        run: async () => {
-          if (addon.view) {
-            const source = await host.addons.readView(
-              addon.addonId,
-              addon.view,
-            );
-            if (source) {
-              setActiveAddonIcon(addon.image);
-              setActiveAddonName(addon.title);
-              setActiveView({
-                type: "addon",
-                id: addon.addonId,
-                name: addon.title,
-                source,
-                icon: addon.image,
-              });
-            }
-            return;
-          }
-          if (addon.canRun) {
-            await host.addons.execute(
-              addon.addonId,
-              addon.commandId,
-              addon.key,
-              query,
-            );
-          }
-        },
+        fallback: addon.fallback,
+        run: () =>
+          openAddon(
+            {
+              addonId: addon.addonId,
+              commandId: addon.commandId,
+              itemId: addon.key,
+              name: addon.title,
+              view: addon.view,
+              icon: addon.image,
+            },
+            query,
+            addon.fallback,
+          ),
       })),
     );
     items.sort(
       (a, b) =>
-        (b.priority ?? 0) - (a.priority ?? 0) || a.title.localeCompare(b.title),
+        Number(!!a.fallback) - Number(!!b.fallback) ||
+        (b.priority ?? 0) - (a.priority ?? 0) ||
+        a.title.localeCompare(b.title),
     );
   }
 
-  const closeView = () => {
-    setActiveView(null);
-    setActiveCommand(null);
-    setActiveAddonIcon(undefined);
-    setActiveAddonName(undefined);
-    setQuery("");
-    submitHandler.current = null;
-    setSelected(0);
-  };
+  const closeView = () => resetView();
 
   useEffect(() => {
     const stops = extensions.map((extension) =>
@@ -275,9 +295,7 @@ export default function Palette() {
         } else if (values.returnHome === "Last search" && activeCommand) {
           setQuery(query);
         } else if (!values.keepSearchText) {
-          setActiveView(null);
-          setActiveCommand(null);
-          setQuery("");
+          closeView();
         }
         if (values.selectSearchText) inputRef.current?.select();
         else inputRef.current?.focus();
@@ -294,7 +312,7 @@ export default function Palette() {
         setAddons(list);
       });
     });
-  }, [host, query]);
+  }, [host]);
 
   useEffect(() => {
     if (isScoped || !query.trim()) {
@@ -316,7 +334,7 @@ export default function Palette() {
       active = false;
       clearTimeout(timer);
     };
-  }, [host, query, isScoped]);
+  }, [host, query, isScoped, addons]);
 
   const activateItem = (index: number) => {
     const item = items[index];
@@ -447,31 +465,26 @@ export default function Palette() {
                 setSelected(0);
                 return;
               }
-              const addon = addons.find(
-                (entry) =>
-                  entry.enabled &&
-                  entry.commands.some((c) => c.prefix === prefix),
-              );
-              if (addon) {
-                const name =
-                  addon.commands.find((c) => c.prefix === prefix)?.name ??
-                  addon.name;
-                setQuery(next.slice(prefix.length).trimStart());
-                setSelected(0);
-                void host.addons
-                  .readView(addon.id, "view.tsx")
-                  .then((source) => {
-                    if (!source) return;
-                    setActiveAddonIcon(addon.icon);
-                    setActiveAddonName(name);
-                    setActiveView({
-                      type: "addon",
-                      id: addon.id,
-                      name,
-                      source,
-                      icon: addon.icon,
-                    });
-                  });
+              const found = addons
+                .filter((addon) => addon.enabled)
+                .flatMap((addon) =>
+                  addon.commands.map((entry) => ({ addon, entry })),
+                )
+                .find(({ entry }) => entry.prefix === prefix);
+              const view = found && (found.entry.view ?? found.addon.view);
+              if (found && view) {
+                void openAddon(
+                  {
+                    addonId: found.addon.id,
+                    commandId: found.entry.id,
+                    itemId: `${found.addon.id}:${found.entry.id}`,
+                    name: found.entry.name,
+                    view,
+                    icon: found.addon.icon,
+                  },
+                  next.slice(prefix.length).trimStart(),
+                  true,
+                );
                 return;
               }
             }

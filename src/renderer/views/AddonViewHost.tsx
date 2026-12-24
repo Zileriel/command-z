@@ -1,49 +1,73 @@
-import React, { useMemo, type ComponentType } from "react";
+import React, { useMemo, type ComponentType, type ReactNode } from "react";
 import * as ReactJSXRuntime from "react/jsx-runtime";
 import * as ReactJSXDevRuntime from "react/jsx-dev-runtime";
 import type { Context } from "../../sdk/index.ts";
+import { ErrorMessage } from "../../../addon-sdk/ui.tsx";
 
-export function AddonViewHost({
-  addonId,
-  addonName,
-  source,
-  context,
-}: {
+class Boundary extends React.Component<
+  { children: ReactNode },
+  { error?: string }
+> {
+  state: { error?: string } = {};
+  static getDerivedStateFromError(error: unknown) {
+    return { error: String(error) };
+  }
+  render() {
+    return this.state.error ? (
+      <ErrorMessage>{this.state.error}</ErrorMessage>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+interface Props {
   addonId: string;
   addonName: string;
   source: string;
   context: Context;
-}) {
+}
+
+function Loaded({ addonId, addonName, source, context }: Props) {
   const View = useMemo(() => {
     const module = { exports: {} as { default?: ComponentType<any> } };
+    const modules: Record<string, unknown> = {
+      react: React,
+      "react/jsx-runtime": ReactJSXRuntime,
+      "react/jsx-dev-runtime": ReactJSXDevRuntime,
+    };
     const addonRequire = (name: string) => {
-      if (name === "react") return React;
-      if (name === "react/jsx-runtime") return ReactJSXRuntime;
-      if (name === "react/jsx-dev-runtime") return ReactJSXDevRuntime;
+      if (name in modules) return modules[name];
       throw new Error(`Unexpected external addon dependency: ${name}`);
     };
-
     new Function("React", "exports", "module", "require", source)(
       React,
       module.exports,
       module,
       addonRequire,
     );
-
     return module.exports.default;
   }, [source]);
 
-  if (!View) return <div>{addonName} has no default export</div>;
+  if (!View)
+    return <ErrorMessage>{addonName} has no default export</ErrorMessage>;
+  return (
+    <View
+      addonId={addonId}
+      addonName={addonName}
+      host={context.host}
+      refresh={context.refresh}
+      search={context.search}
+    />
+  );
+}
+
+export function AddonViewHost(props: Props) {
   return (
     <div className="addon-react-view">
-      <View
-        key={addonId}
-        addonId={addonId}
-        addonName={addonName}
-        host={context.host}
-        refresh={context.refresh}
-        search={context.search}
-      />
+      <Boundary key={props.source}>
+        <Loaded {...props} />
+      </Boundary>
     </div>
   );
 }
