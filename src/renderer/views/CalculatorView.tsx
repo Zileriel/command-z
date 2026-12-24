@@ -26,7 +26,10 @@ export function CalculatorView({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (!(event.target instanceof HTMLInputElement)) return;
       if (event.key !== "Enter" || !input || result === null) return;
+
       event.preventDefault();
       addHistory({ expression: input, result });
       void copy(result);

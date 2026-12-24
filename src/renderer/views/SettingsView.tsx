@@ -279,6 +279,26 @@ export function SettingsView({
 }) {
   const [values, setValues] = useState<Record<string, unknown>>({});
 
+  const query = context.search?.value.trim().toLowerCase() ?? "";
+
+  const visibleSections = sections
+    .map((section) => ({
+      ...section,
+      fields: section.fields.filter((field) => {
+        if (!query) return true;
+
+        return (
+          section.title.toLowerCase().includes(query) ||
+          field.label.toLowerCase().includes(query) ||
+          field.key.toLowerCase().includes(query) ||
+          field.children?.some((child) =>
+            child.label.toLowerCase().includes(query),
+          )
+        );
+      }),
+    }))
+    .filter((section) => section.fields.length > 0);
+
   useEffect(() => {
     void context.host.settings.getAll().then(setValues);
   }, [context.host]);
@@ -302,7 +322,7 @@ export function SettingsView({
   return (
     <div className="settings-screen">
       <div className="settings-content">
-        {sections.map((section) => (
+        {visibleSections.map((section) => (
           <section key={section.title}>
             <h2>{section.title}</h2>
             {section.fields.map((field) => (

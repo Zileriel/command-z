@@ -17,7 +17,6 @@
   "dependencies": {
     "diff": "^8.0.2",
     "esbuild": "^0.27.2",
-    "gideon": "file:../gideon",
     "katex": "^0.16.22",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",

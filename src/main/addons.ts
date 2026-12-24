@@ -4,6 +4,11 @@ import { app, utilityProcess } from "electron";
 import { build } from "esbuild";
 import type { AddonInfo, AddonResult } from "../sdk/index.ts";
 import { addonCatalog } from "./addon-catalog.ts";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { createHash } from "node:crypto";
+
+const execFileAsync = promisify(execFile);
 
 interface Manifest {
   id: string;
@@ -134,7 +139,11 @@ export function createAddonManager(directory: string) {
         } catch {}
         await mkdir(dir, { recursive: true });
         const source = path.resolve(process.cwd(), "builtin-addons", item.id);
-        await cp(source, dir, { recursive: true, force: true }).catch(() => {});
+        await cp(source, dir, {
+          recursive: true,
+          force: true,
+          filter: (sourcePath) => path.basename(sourcePath) !== "node_modules",
+        });
         await writeFile(
           manifestPath,
           JSON.stringify(
@@ -149,6 +158,7 @@ export function createAddonManager(directory: string) {
           ),
           "utf8",
         );
+        await installDependencies(dir);
       }
     })();
     await ensureBuiltinsPromise;
@@ -187,11 +197,7 @@ export function createAddonManager(directory: string) {
         builtin: manifest.builtin,
       });
       if (manifest.enabled && manifest.entry && !processes.has(manifest.id)) {
-        const processDirectory = manifest.builtin
-          ? path.resolve(process.cwd(), "builtin-addons", manifest.id)
-          : dir;
-
-        void startProcess(manifest.id, processDirectory, manifest.entry);
+        void startProcess(manifest.id, dir, manifest.entry);
       }
     }
     return addons.sort((a, b) => a.name.localeCompare(b.name));
@@ -206,17 +212,52 @@ export function createAddonManager(directory: string) {
     const dir = path.join(root, manifest.id);
     await rm(dir, { recursive: true, force: true });
     await cp(source, dir, { recursive: true });
-    await cp(
-      path.resolve(process.cwd(), "addon-sdk"),
-      path.join(dir, "node_modules", "command-z-addon"),
-      { recursive: true },
-    ).catch(() => {});
+    await installDependencies(dir);
     await writeFile(
       path.join(dir, "addon.json"),
       JSON.stringify({ ...manifest, enabled: true }, null, 2),
       "utf8",
     );
     return (await list()).find((addon) => addon.id === manifest.id) ?? null;
+  };
+
+  const installDependencies = async (dir: string) => {
+    const packagePath = path.join(dir, "package.json");
+
+    const packageContent = await readFile(packagePath, "utf8").catch(
+      () => null,
+    );
+
+    if (packageContent) {
+      const hash = createHash("sha256").update(packageContent).digest("hex");
+
+      const markerPath = path.join(dir, ".command-z-dependencies");
+
+      const installedHash = await readFile(markerPath, "utf8").catch(() => "");
+
+      if (installedHash !== hash) {
+        await execFileAsync(
+          process.platform === "win32" ? "npm.cmd" : "npm",
+          ["install", "--omit=dev", "--no-audit", "--no-fund"],
+          {
+            cwd: dir,
+            shell: process.platform === "win32",
+            windowsHide: true,
+          },
+        );
+
+        await writeFile(markerPath, hash, "utf8");
+      }
+    }
+
+    await cp(
+      path.resolve(process.cwd(), "addon-sdk"),
+      path.join(dir, "node_modules", "command-z-addon"),
+      {
+        recursive: true,
+        force: true,
+      },
+    );
   };
 
   const setEnabled = async (id: string, enabled: boolean) => {
@@ -234,11 +275,7 @@ export function createAddonManager(directory: string) {
       readyProcesses.delete(id);
       child?.kill();
     } else if (manifest.entry) {
-      const processDirectory = manifest.builtin
-        ? path.resolve(process.cwd(), "builtin-addons", manifest.id)
-        : dir;
-
-      await startProcess(id, processDirectory, manifest.entry);
+      void startProcess(manifest.id, dir, manifest.entry);
     }
   };
 
@@ -274,10 +311,7 @@ export function createAddonManager(directory: string) {
         jsxFragment: "React.Fragment",
         target: "es2022",
         external: ["react", "react/*"],
-        nodePaths: [
-          path.join(dir, "node_modules"),
-          path.resolve(__dirname, "../../node_modules"),
-        ],
+        nodePaths: [path.join(dir, "node_modules")],
       });
       const js = compiled.outputFiles.find(
         (file) => !file.path.endsWith(".css"),

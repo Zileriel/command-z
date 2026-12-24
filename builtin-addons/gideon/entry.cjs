@@ -1,4 +1,4 @@
-const { defineAddon } = require("../../addon-sdk");
+const { defineAddon } = require("command-z-addon");
 const path = require("node:path");
 const os = require("node:os");
 
