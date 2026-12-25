@@ -7,6 +7,7 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
+import { createPortal } from "react-dom";
 import "./styles/ui.css";
 
 const cx = (...names: (string | false | undefined)[]) =>
@@ -209,6 +210,34 @@ export function ResultItem({
       </div>
       {actions}
     </Card>
+  );
+}
+export function ViewFooter({
+  target,
+  children,
+}: {
+  target?: HTMLElement | null;
+  children: ReactNode;
+}) {
+  if (!target) return null;
+
+  return createPortal(<div data-view-footer>{children}</div>, target);
+}
+
+export function FooterHint({
+  keys,
+  children,
+}: {
+  keys: string[];
+  children: ReactNode;
+}) {
+  return (
+    <span>
+      {keys.map((key) => (
+        <kbd key={key}>{key}</kbd>
+      ))}
+      {children}
+    </span>
   );
 }
 

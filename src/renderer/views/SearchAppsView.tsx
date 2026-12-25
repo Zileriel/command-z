@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
+import { FooterHint, ViewFooter } from "../../../addon-sdk/src/ui.tsx";
 import type { AppInfo, Context } from "../../sdk/index.ts";
 
-export function SearchAppsView({ input, context }: { input: string; context: Context }) {
+export function SearchAppsView({
+  input,
+  context,
+}: {
+  input: string;
+  context: Context;
+}) {
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [selected, setSelected] = useState(0);
 
@@ -53,6 +60,10 @@ export function SearchAppsView({ input, context }: { input: string; context: Con
 
   return (
     <div className="search-apps-view">
+      <ViewFooter target={context.footer}>
+        <FooterHint keys={["Enter"]}>Run</FooterHint>
+        <FooterHint keys={["Ctrl", "Enter"]}>Run as administrator</FooterHint>
+      </ViewFooter>
       <div className="apps-list">
         {filtered.map((app, index) => (
           <button
@@ -76,7 +87,9 @@ export function SearchAppsView({ input, context }: { input: string; context: Con
             </span>
           </button>
         ))}
-        {!filtered.length && <div className="empty-state">No applications found</div>}
+        {!filtered.length && (
+          <div className="empty-state">No applications found</div>
+        )}
       </div>
       {selectedApp && (
         <aside className="app-details">

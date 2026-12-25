@@ -588,7 +588,7 @@ export function createAddonManager(
         jsxFactory: "React.createElement",
         jsxFragment: "React.Fragment",
         target: "es2022",
-        external: ["react", "react/*"],
+        external: ["react", "react/*", "react-dom", "react-dom/*"],
         alias: { "command-z/ui": path.join(sdkDirectory, "src/ui.tsx") },
         loader: { ".woff": "dataurl", ".woff2": "dataurl", ".ttf": "dataurl" },
         nodePaths: [path.join(dir, "node_modules")],

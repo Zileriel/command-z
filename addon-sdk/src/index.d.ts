@@ -151,6 +151,7 @@ export interface AddonViewProps {
   addonName: string;
   host: AddonViewHost;
   search: AddonViewSearch;
+  footer: HTMLElement | null;
   refresh(): void;
 }
 

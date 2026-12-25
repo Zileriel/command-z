@@ -17,8 +17,8 @@ import type {
 } from "../sdk/index.ts";
 import { settings as settingsExtension } from "../extensions/settings/index.ts";
 import { SettingsView } from "./views/SettingsView.tsx";
+import { ErrorMessage, LoadingState } from "../../addon-sdk/src/ui.tsx";
 import { AddonViewHost } from "./views/AddonViewHost.tsx";
-import { ErrorMessage, LoadingState, Toggle } from "../../addon-sdk/src/ui.tsx";
 import { AddonsView, type AddonsViewState } from "./views/AddonsView.tsx";
 
 const registry = new Registry();
@@ -51,11 +51,10 @@ export default function Palette() {
   const [activeView, setActiveView] = useState<ActiveView | null>(null);
   const [addons, setAddons] = useState<AddonInfo[]>([]);
   const [detailAddon, setDetailAddon] = useState<AddonInfo | null>(null);
-  const [addonActionBusy, setAddonActionBusy] = useState(false);
-  const [addonActionError, setAddonActionError] = useState("");
   const [addonResults, setAddonResults] = useState<AddonResult[]>([]);
   const [activeCommand, setActiveCommand] = useState<Command | null>(null);
   const [navigation, setNavigation] = useState<NavigationEntry[]>([]);
+  const [footerTarget, setFooterTarget] = useState<HTMLElement | null>(null);
 
   const openRequest = useRef(0);
 
@@ -109,34 +108,6 @@ export default function Palette() {
     };
   }, [detailId, host]);
 
-  const runAddonAction = async (action: () => Promise<unknown>) => {
-    if (!detailId || addonActionBusy) return;
-
-    setAddonActionBusy(true);
-    setAddonActionError("");
-
-    try {
-      await action();
-
-      const [installed, catalog] = await Promise.all([
-        host.addons.list(),
-        host.addons.catalog(),
-      ]);
-
-      setAddons(installed);
-
-      setDetailAddon(
-        installed.find((addon) => addon.id === detailId) ??
-          catalog.find((addon) => addon.id === detailId) ??
-          null,
-      );
-    } catch (error) {
-      setAddonActionError(String(error));
-    } finally {
-      setAddonActionBusy(false);
-    }
-  };
-
   const refresh = () => setVersion((value) => value + 1);
   const context: Context = { host, refresh };
 
@@ -164,6 +135,7 @@ export default function Palette() {
   const viewContext: Context = {
     host,
     refresh,
+    footer: footerTarget,
     search: {
       value: query,
       setValue: setSearchValue,
@@ -734,111 +706,12 @@ export default function Palette() {
           )}
         </ul>
       )}
-      {activeView?.type === "addons" ? (
-        <footer className="palette-footer addons-footer">
-          {detailId ? (
-            <>
-              <div className="addon-footer-meta">
-                {detailAddon?.author && <span>{detailAddon.author}</span>}
-                {detailAddon && <span>v{detailAddon.version}</span>}
-                {addonActionError && (
-                  <span className="addon-footer-error">{addonActionError}</span>
-                )}
-              </div>
-
-              {detailAddon && (
-                <div className="addons-footer-actions">
-                  {detailAddon.installed ? (
-                    <>
-                      <Toggle
-                        label={detailAddon.enabled ? "Enabled" : "Disabled"}
-                        checked={detailAddon.enabled}
-                        disabled={addonActionBusy}
-                        onChange={(enabled) => {
-                          void runAddonAction(() =>
-                            host.addons.setEnabled(detailAddon.id, enabled),
-                          );
-                        }}
-                      />
-
-                      <button
-                        type="button"
-                        disabled={addonActionBusy}
-                        onClick={() =>
-                          void runAddonAction(() =>
-                            host.addons.remove(detailAddon.id),
-                          )
-                        }
-                      >
-                        Uninstall
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={addonActionBusy}
-                      onClick={() =>
-                        void runAddonAction(() =>
-                          host.addons.installBuiltin(detailAddon.id),
-                        )
-                      }
-                    >
-                      {addonActionBusy ? "Installing…" : "Install"}
-                    </button>
-                  )}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="addons-footer-actions">
-              <button type="button" onClick={() => void host.addons.install()}>
-                Install folder
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void host.addons.createTemplate()}
-              >
-                Create addon
-              </button>
-            </div>
-          )}
-        </footer>
-      ) : effectiveCommand || inlineView ? (
-        <footer className="palette-footer">
-          {effectiveCommand?.id === "apps.launch" ? (
-            <>
-              <span>
-                <kbd>Enter</kbd> Run
-              </span>
-              <span>
-                <kbd>Ctrl</kbd>
-                <kbd>Enter</kbd> Run as administrator
-              </span>
-            </>
-          ) : effectiveCommand?.id === "calculator.calculate" ? (
-            <>
-              <span>
-                <kbd>Enter</kbd> Copy
-              </span>
-              <span>
-                <kbd>Esc</kbd> Back
-              </span>
-            </>
-          ) : effectiveCommand?.id === "terminal.run" ? (
-            <>
-              <span>
-                <kbd>Enter</kbd> Run
-              </span>
-              <span>
-                <kbd>Esc</kbd> Back
-              </span>
-            </>
-          ) : effectiveCommand?.id === "settings.open" ? (
-            <span>
-              <kbd>Esc</kbd> Back
-            </span>
-          ) : (
+      <footer
+        ref={setFooterTarget}
+        className={isScoped ? "palette-footer" : "palette-footer home-footer"}
+      >
+        <div className="palette-footer-default">
+          {isScoped ? (
             <>
               <span>
                 <kbd>Enter</kbd> Open
@@ -847,20 +720,17 @@ export default function Palette() {
                 <kbd>Esc</kbd> Back
               </span>
             </>
+          ) : (
+            <button
+              type="button"
+              className="footer-settings"
+              onClick={openSettings}
+            >
+              <LuSettings /> Settings
+            </button>
           )}
-        </footer>
-      ) : (
-        <footer className="palette-footer home-footer">
-          <button
-            type="button"
-            className="footer-settings"
-            onClick={openSettings}
-          >
-            <LuSettings />
-            Settings
-          </button>
-        </footer>
-      )}
+        </div>
+      </footer>
     </main>
   );
 }

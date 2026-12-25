@@ -143,6 +143,7 @@ export interface Context {
   host: Host;
   refresh: () => void;
   search?: ViewSearch;
+  footer?: HTMLElement | null;
 }
 export interface Item {
   key: string;

@@ -1449,7 +1449,6 @@ body {
   opacity: 0.6;
 }
 
-/* Actual tabs */
 .cz-tabs {
   display: inline-flex;
   align-items: flex-end;
@@ -1630,4 +1629,17 @@ body {
 
 .addon-footer-error {
   color: #ef7777;
+}
+
+.palette-footer-default,
+.palette-footer > [data-view-footer] {
+  display: contents;
+}
+
+.palette-footer:has(> [data-view-footer]) > .palette-footer-default {
+  display: none;
+}
+
+.palette-footer:has(> [data-view-footer] .addons-footer-actions) {
+  justify-content: space-between;
 }

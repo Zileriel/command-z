@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FooterHint, ViewFooter } from "../../../addon-sdk/src/ui.tsx";
 import type { Context, ShellJob } from "../../sdk/index.ts";
 
 export function TerminalView({
@@ -39,6 +40,10 @@ export function TerminalView({
 
   return (
     <div className="terminal-view">
+      <ViewFooter target={context.footer}>
+        <FooterHint keys={["Enter"]}>Run</FooterHint>
+        <FooterHint keys={["Esc"]}>Back</FooterHint>
+      </ViewFooter>
       {job?.command === input && (
         <div className="terminal-status">
           <span>

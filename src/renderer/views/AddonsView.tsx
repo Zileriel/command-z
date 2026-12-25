@@ -13,6 +13,7 @@ import {
   Select,
   Tabs,
   Toggle,
+  ViewFooter,
 } from "../../../addon-sdk/src/ui.tsx";
 
 export interface AddonsViewState {
@@ -105,6 +106,23 @@ export function AddonsView({ context, state, onStateChange }: Props) {
       active = false;
     };
   }, [detail?.id, detail?.installed, state.detailTab, context.host]);
+
+  const runFooterAction = async (action: () => Promise<unknown>) => {
+    if (!detail || busy) return;
+
+    setBusy("footer");
+    setError("");
+
+    try {
+      await action();
+      await refresh();
+      context.refresh();
+    } catch (reason) {
+      setError(String(reason));
+    } finally {
+      setBusy("");
+    }
+  };
 
   const updateState = (patch: Partial<AddonsViewState>) => {
     onStateChange({ ...state, ...patch });
@@ -225,6 +243,68 @@ export function AddonsView({ context, state, onStateChange }: Props) {
 
   return (
     <div className="cz-view addons-view">
+      <ViewFooter target={context.footer}>
+        {state.detailId ? (
+          <>
+            <div className="addon-footer-meta">
+              {detail?.author && <span>{detail.author}</span>}
+              {detail && <span>v{detail.version}</span>}
+            </div>
+
+            {detail && (
+              <div className="addons-footer-actions">
+                {detail.installed ? (
+                  <>
+                    <Toggle
+                      label={detail.enabled ? "Enabled" : "Disabled"}
+                      checked={detail.enabled}
+                      disabled={!!busy}
+                      onChange={(enabled) =>
+                        void runFooterAction(() =>
+                          addons.setEnabled(detail.id, enabled),
+                        )
+                      }
+                    />
+
+                    <button
+                      type="button"
+                      disabled={!!busy}
+                      onClick={() =>
+                        void runFooterAction(() => addons.remove(detail.id))
+                      }
+                    >
+                      Uninstall
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() =>
+                      void runFooterAction(() =>
+                        addons.installBuiltin(detail.id),
+                      )
+                    }
+                  >
+                    {busy ? "Installing…" : "Install"}
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="addons-footer-actions">
+            <button type="button" onClick={() => void addons.install()}>
+              Install folder
+            </button>
+
+            <button type="button" onClick={() => void addons.createTemplate()}>
+              Create addon
+            </button>
+          </div>
+        )}
+      </ViewFooter>
+
       <ErrorMessage>{error}</ErrorMessage>
 
       {detail ? (

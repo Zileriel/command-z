@@ -7,6 +7,7 @@ import {
   clearHistory,
   loadHistory,
 } from "../../extensions/calculator/history.ts";
+import { FooterHint, ViewFooter } from "../../../addon-sdk/src/ui.tsx";
 
 export function CalculatorView({
   input,
@@ -40,6 +41,10 @@ export function CalculatorView({
 
   return (
     <div className="calculator-view">
+      <ViewFooter target={context.footer}>
+        <FooterHint keys={["Enter"]}>Copy</FooterHint>
+        <FooterHint keys={["Esc"]}>Back</FooterHint>
+      </ViewFooter>
       {result && (
         <button
           type="button"

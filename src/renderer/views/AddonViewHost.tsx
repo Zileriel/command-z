@@ -1,6 +1,7 @@
 import React, { useMemo, type ComponentType, type ReactNode } from "react";
 import * as ReactJSXRuntime from "react/jsx-runtime";
 import * as ReactJSXDevRuntime from "react/jsx-dev-runtime";
+import * as ReactDOM from "react-dom";
 import type { Context } from "../../sdk/index.ts";
 import { ErrorMessage } from "../../../addon-sdk/src/ui.tsx";
 
@@ -33,6 +34,7 @@ function Loaded({ addonId, addonName, source, context }: Props) {
     const module = { exports: {} as { default?: ComponentType<any> } };
     const modules: Record<string, unknown> = {
       react: React,
+      "react-dom": ReactDOM,
       "react/jsx-runtime": ReactJSXRuntime,
       "react/jsx-dev-runtime": ReactJSXDevRuntime,
     };
@@ -58,6 +60,7 @@ function Loaded({ addonId, addonName, source, context }: Props) {
       host={context.host}
       refresh={context.refresh}
       search={context.search}
+      footer={context.footer ?? null}
     />
   );
 }

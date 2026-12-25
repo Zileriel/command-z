@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { FooterHint, ViewFooter } from "../../../addon-sdk/src/ui.tsx";
 import type { Context } from "../../sdk/index.ts";
 
 interface SettingField {
@@ -321,6 +322,9 @@ export function SettingsView({
 
   return (
     <div className="settings-screen">
+      <ViewFooter target={context.footer}>
+        <FooterHint keys={["Esc"]}>Back</FooterHint>
+      </ViewFooter>
       <div className="settings-content">
         {visibleSections.map((section) => (
           <section key={section.title}>
