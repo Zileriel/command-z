@@ -1,0 +1,17 @@
+const { Addon, Command } = require("command-z");
+
+const addon = new Addon();
+
+addon.register(
+  new Command({
+    id: "clean",
+    name: "Text Cleaner",
+    description: "Clean text",
+    priority: 82,
+    category: "Text",
+    match: "\\b(clean text|text cleaner)\\b",
+    page: "page.tsx",
+  }),
+);
+
+addon.start();

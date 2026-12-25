@@ -1,7 +1,7 @@
 import { LuAppWindow, LuCircleX } from "react-icons/lu";
 import type { AppInfo, Extension, Item } from "../../sdk/";
 import { createElement } from "react";
-import { SearchAppsView } from "../../renderer/views/SearchAppsView.tsx";
+import { SearchAppsPage } from "../../renderer/pages/SearchAppsPage.tsx";
 
 let apps: AppInfo[] = [];
 
@@ -33,8 +33,8 @@ export const applications: Extension = {
       name: "Search apps",
       prefix: "@",
       priority: 85,
-      view: (input, context) =>
-        createElement(SearchAppsView, { input, context }),
+      page: (input, context) =>
+        createElement(SearchAppsPage, { input, context }),
       match: (s) => search(s).length > 0,
       results: (input, { host }) =>
         search(input).flatMap((a) => {

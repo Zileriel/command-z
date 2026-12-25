@@ -16,7 +16,7 @@ export interface AddonResultItem {
   title: string;
   subtitle?: string;
   image?: string;
-  view?: string;
+  page?: string;
   canRun?: boolean;
 }
 
@@ -37,7 +37,7 @@ export interface CommandOptions {
   matchEmpty?: boolean;
   hiddenOnHome?: boolean;
   match?: RegExp | string | ((input: string) => boolean);
-  view?: string;
+  page?: string;
 
   resolve?(
     input: string,
@@ -88,13 +88,13 @@ export interface AddonInfo {
   installed: boolean;
 }
 
-export interface AddonViewSearch {
+export interface AddonPageSearch {
   value: string;
   setValue(value: string): void;
   onSubmit(handler: (value: string) => void | Promise<void>): () => void;
 }
 
-export interface AddonViewHost extends AddonHost {
+export interface AddonPageHost extends AddonHost {
   settings: {
     getAll(): Promise<Record<string, unknown>>;
     set(key: string, value: unknown): Promise<void>;
@@ -146,11 +146,11 @@ export interface AddonViewHost extends AddonHost {
   };
 }
 
-export interface AddonViewProps {
+export interface AddonPageProps {
   addonId: string;
   addonName: string;
-  host: AddonViewHost;
-  search: AddonViewSearch;
+  host: AddonPageHost;
+  search: AddonPageSearch;
   footer: HTMLElement | null;
   refresh(): void;
 }

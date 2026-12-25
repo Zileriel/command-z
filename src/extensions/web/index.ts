@@ -4,13 +4,13 @@ import type { Command, Context, Extension } from "../../sdk/index.ts";
 import {
   EmptyState,
   FooterHint,
-  ViewFooter,
+  PageFooter,
 } from "../../../addon-sdk/src/ui.tsx";
 
 const DOMAIN =
   /^(https?:\/\/\S+|([a-z0-9-]+\.)+(com|org|net|io|dev|app|lt)(\/\S*)?)$/i;
 
-function SearchWebView({ context }: { context: Context }) {
+function SearchWebPage({ context }: { context: Context }) {
   const search = context.search;
 
   useEffect(() => {
@@ -32,13 +32,13 @@ function SearchWebView({ context }: { context: Context }) {
   }, [search?.onSubmit, context.host]);
 
   return createElement("div", {
-    className: "web-search-view",
+    className: "web-search-page",
     children: [
       createElement(EmptyState, {
         key: "empty",
         children: "Search the web or enter a URL",
       }),
-      createElement(ViewFooter, {
+      createElement(PageFooter, {
         key: "footer",
         target: context.footer,
         children: [
@@ -98,7 +98,7 @@ export const web: Extension = {
         priority: 80,
         match: (s) => DOMAIN.test(s),
         fallback: true,
-        view: (_input, context) => createElement(SearchWebView, { context }),
+        page: (_input, context) => createElement(SearchWebPage, { context }),
       },
       (s) =>
         DOMAIN.test(s)

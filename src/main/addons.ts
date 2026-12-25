@@ -565,11 +565,11 @@ export function createAddonManager(
     await rm(path.join(root, id), { recursive: true, force: true });
   };
 
-  const readView = async (id: string, view?: string) => {
+  const readPage = async (id: string, page?: string) => {
     const dir = path.join(root, id);
     const manifest = await readManifest(dir);
     if (!manifest?.enabled) return null;
-    const file = view;
+    const file = page;
     if (!file) return null;
     const source = await readFile(path.join(dir, file), "utf8").catch(
       () => null,
@@ -663,7 +663,7 @@ export function createAddonManager(
           subtitle: command.description ?? addon.display,
           priority: command.priority ?? 82,
           prefix,
-          view: command.view,
+          page: command.page,
           fallback: command.fallback === true,
           canRun: command.canRun === true,
           image: addon.icon,
@@ -690,7 +690,7 @@ export function createAddonManager(
             title?: string;
             subtitle?: string;
             image?: string;
-            view?: string;
+            page?: string;
             priority?: number;
             prefix?: string;
           };
@@ -708,7 +708,7 @@ export function createAddonManager(
             title: value.title ?? addon.display,
             subtitle: value.subtitle ?? addon.description,
             image: value.image ?? addon.icon,
-            view: value.view ?? command?.view,
+            page: value.page ?? command?.page,
             priority: value.priority ?? command?.priority ?? 82,
             prefix: value.prefix ?? command?.prefix,
             canRun: true,
@@ -839,7 +839,7 @@ export function createAddonManager(
     installBuiltin,
     setEnabled,
     remove,
-    readView,
+    readPage,
     readReadme,
     resolve,
     execute,

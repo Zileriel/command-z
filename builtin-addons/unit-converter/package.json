@@ -1,10 +1,10 @@
 {
   "name": "unit-converter",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "display": "Unit Converter",
   "description": "Convert common units.",
   "category": "Utilities",
-  "icon": "icon.svg",
-  "main": "index.cjs",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs",
   "defaultInstalled": false
 }

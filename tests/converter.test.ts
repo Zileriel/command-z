@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   convertValue,
   getConversionFormula,
-} from "../builtin-addons/unit-converter/conversions.ts";
+} from "../builtin-addons/unit-converter/src/conversions.ts";
 
 test("converts kilometres to miles", () => {
   const result = convertValue(1, "Length", "km", "mi");

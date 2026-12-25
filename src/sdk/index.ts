@@ -40,7 +40,7 @@ export interface AddonCommandInfo {
   priority?: number;
   category?: string;
   match?: string;
-  view?: string;
+  page?: string;
   fallback?: boolean;
   matchEmpty?: boolean;
   hiddenOnHome?: boolean;
@@ -73,7 +73,7 @@ export interface AddonResult {
   title: string;
   subtitle?: string;
   image?: string;
-  view?: string;
+  page?: string;
   priority: number;
   prefix?: string;
   canRun: boolean;
@@ -96,7 +96,7 @@ export interface Host {
     install: () => Promise<AddonInfo | null>;
     setEnabled: (id: string, enabled: boolean) => Promise<void>;
     remove: (id: string) => Promise<void>;
-    readView: (id: string, view?: string) => Promise<string | null>;
+    readPage: (id: string, page?: string) => Promise<string | null>;
     resolve: (input: string) => Promise<AddonResult[]>;
     execute: (
       addonId: string,
@@ -132,7 +132,7 @@ export interface Host {
     } | null>;
   };
 }
-export interface ViewSearch {
+export interface PageSearch {
   value: string;
   setValue: (value: string) => void;
 
@@ -142,7 +142,7 @@ export interface ViewSearch {
 export interface Context {
   host: Host;
   refresh: () => void;
-  search?: ViewSearch;
+  search?: PageSearch;
   footer?: HTMLElement | null;
 }
 export interface Item {
@@ -169,7 +169,7 @@ export interface Command {
   hiddenOnHome?: boolean;
   match?: (input: string) => boolean;
   results: (input: string, context: Context) => Item[];
-  view?: (input: string, context: Context) => ReactNode;
+  page?: (input: string, context: Context) => ReactNode;
 }
 export interface Extension {
   id: string;

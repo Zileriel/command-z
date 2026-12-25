@@ -130,10 +130,10 @@ test("every builtin addon is complete", () => {
     assert.equal(manifest.id, id);
     const files = [
       manifest.icon,
-      manifest.view,
+      manifest.page,
       manifest.entry,
       "README.md",
-      ...manifest.commands.map((command: { view?: string }) => command.view),
+      ...manifest.commands.map((command: { page?: string }) => command.page),
     ];
     for (const file of files.filter(Boolean))
       assert.ok(existsSync(`${dir}/${file}`), `${id}: ${file}`);

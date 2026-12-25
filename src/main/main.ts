@@ -464,8 +464,8 @@ ipcMain.handle("addons-set-enabled", (_event, id: string, enabled: boolean) =>
 ipcMain.handle("addons-remove", (_event, id: string) =>
   addons.remove(id).then(() => window.webContents.send("addons-changed")),
 );
-ipcMain.handle("addons-read-view", (_event, id: string, view?: string) =>
-  addons.readView(id, view),
+ipcMain.handle("addons-read-page", (_event, id: string, page?: string) =>
+  addons.readPage(id, page),
 );
 ipcMain.handle("addons-read-readme", (_event, id: string) =>
   addons.readReadme(id),

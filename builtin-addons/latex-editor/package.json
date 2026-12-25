@@ -1,14 +1,14 @@
 {
   "name": "latex-editor",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "dependencies": {
     "katex": "^0.16.22"
   },
   "display": "LaTeX Editor",
   "description": "Write and inspect LaTeX source.",
   "category": "Text",
-  "icon": "icon.svg",
-  "main": "index.cjs",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs",
   "defaultInstalled": false
 }

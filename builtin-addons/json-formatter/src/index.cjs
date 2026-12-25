@@ -1,0 +1,17 @@
+const { Addon, Command } = require("command-z");
+
+const addon = new Addon();
+
+addon.register(
+  new Command({
+    id: "json",
+    name: "JSON Formatter",
+    description: "Format and validate JSON",
+    priority: 82,
+    category: "Tools",
+    match: "\\b(format )?json\\b",
+    page: "page.tsx",
+  }),
+);
+
+addon.start();

@@ -2,20 +2,20 @@
 
 Create an addon folder containing:
 
-- `addon.json` — addon metadata and commands.
-- `index.js` — command registration and execution.
-- `view.tsx` — an optional React component rendered inside Command-Z.
+- `package.json` — addon metadata and commands.
+- `index.cjs` — command registration and execution.
+- `page.tsx` — an optional React component rendered inside Command-Z.
 
-Addon views are ordinary React components. Export the component as the
-default export of the file referenced by `view`.
+Addon pages are ordinary React components. Export the component as the
+default export of the file referenced by `page`.
 
 ```json
 {
-  "id": "hello",
-  "name": "Hello",
+  "name": "hello",
+  "display": "Hello",
   "version": "1.0.0",
-  "entry": "index.js",
-  "view": "view.tsx",
+  "main": "index.js",
+  "page": "page.tsx",
   "commands": []
 }
 ```
@@ -23,40 +23,62 @@ default export of the file referenced by `view`.
 Use the SDK entry script:
 
 ```js
-const { defineAddon } = require("command-z");
+const { Addon, Command } = require("command-z-addon");
 
-defineAddon(require("./addon.json"), [
-  {
+const addon = new Addon();
+
+addon.register(
+  new Command({
     id: "hello",
     name: "Say hello",
+    description: "Open the Hello Addon screen",
     prefix: "hi!",
     priority: 85,
+    category: "Addons",
     match: /hello/i,
-    view: "view.tsx",
+    page: "page.tsx",
     resolve: (input) => [
-      { key: "hello", title: "Say hello", subtitle: input, view: "view.tsx" },
+      {
+        key: "hello",
+        title: "Hello from your addon",
+        subtitle: input ? `Matched: ${input}` : "Custom addon screen",
+        page: "page.tsx",
+      },
     ],
-  },
-]);
+  }),
+);
+
+addon.start();
 ```
 
-Example `view.tsx`:
+Example `page.tsx`:
 
 ```tsx
 import React from "react";
-import type { AddonViewProps } from "command-z";
+import type { AddonPageProps } from "../../addon-sdk";
 
-export default function HelloView({ addonName }: AddonViewProps) {
+export default function HelloAddonPage({ addonName }: AddonPageProps) {
   return (
-    <div>
-      <h2>Hello from {addonName}</h2>
-      <p>This is a custom React view.</p>
+    <div
+      style={{
+        minHeight: 300,
+        display: "grid",
+        placeItems: "center",
+        textAlign: "center",
+        padding: 24,
+      }}
+    >
+      <div>
+        <div style={{ fontSize: 40, fontWeight: 700 }}>Hello</div>
+        <h2>{addonName}</h2>
+        <p>This is a React component rendered by Command-Z.</p>
+      </div>
     </div>
   );
 }
 ```
 
-Views can import React libraries. Install their dependencies in the addon folder; Command-Z bundles them when compiling the view. React itself is provided by the host.
+Pages can import React libraries. Install their dependencies in the addon folder; Command-Z bundles them when compiling the page. React itself is provided by the host.
 
 Shared components and the `useSubmit` and `useEditor` hooks are imported from `command-z/ui`. Their styles are included automatically.
 

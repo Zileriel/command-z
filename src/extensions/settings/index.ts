@@ -1,7 +1,7 @@
 import { LuSettings } from "react-icons/lu";
 import type { Extension } from "../../sdk/index.ts";
 import { createElement } from "react";
-import { SettingsView } from "../../renderer/views/SettingsView.tsx";
+import { SettingsPage } from "../../renderer/pages/SettingsPage.tsx";
 
 export const settings: Extension = {
   id: "settings",
@@ -15,7 +15,7 @@ export const settings: Extension = {
       matchEmpty: true,
       match: (input) => /^(settings?|preferences)$/i.test(input.trim()),
       hiddenOnHome: true,
-      view: (_input, context) => createElement(SettingsView, { context }),
+      page: (_input, context) => createElement(SettingsPage, { context }),
       results: () => [
         {
           key: "settings",

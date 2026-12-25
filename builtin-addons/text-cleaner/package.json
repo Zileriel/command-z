@@ -1,10 +1,10 @@
 {
   "name": "text-cleaner",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "display": "Text Cleaner",
   "description": "Normalize whitespace and clean text.",
   "category": "Text",
-  "icon": "icon.svg",
-  "main": "index.cjs",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs",
   "defaultInstalled": false
 }

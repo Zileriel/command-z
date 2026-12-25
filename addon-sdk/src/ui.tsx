@@ -212,7 +212,7 @@ export function ResultItem({
     </Card>
   );
 }
-export function ViewFooter({
+export function PageFooter({
   target,
   children,
 }: {
@@ -221,7 +221,7 @@ export function ViewFooter({
 }) {
   if (!target) return null;
 
-  return createPortal(<div data-view-footer>{children}</div>, target);
+  return createPortal(<div data-page-footer>{children}</div>, target);
 }
 
 export function FooterHint({

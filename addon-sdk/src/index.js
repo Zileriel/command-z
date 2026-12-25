@@ -14,7 +14,7 @@ class Command {
     this.matchEmpty = options.matchEmpty ?? false;
     this.hiddenOnHome = options.hiddenOnHome ?? false;
     this.match = options.match;
-    this.view = options.view;
+    this.page = options.page;
     this.resolve = options.resolve;
     this.execute = options.execute;
   }
@@ -36,7 +36,7 @@ class Command {
           : typeof this.match === "string"
             ? this.match
             : undefined,
-      view: this.view,
+      page: this.page,
       canRun: Boolean(this.execute),
     };
   }
@@ -195,7 +195,7 @@ class Addon {
               results.push({
                 ...item,
                 commandId: command.id,
-                view: item.view ?? command.view,
+                page: item.page ?? command.page,
                 canRun: Boolean(command.execute),
               });
             }
@@ -204,7 +204,7 @@ class Addon {
               commandId: command.id,
               title: command.name,
               subtitle: command.description,
-              view: command.view,
+              page: command.page,
               canRun: Boolean(command.execute),
             });
           }

@@ -1,7 +1,7 @@
 {
   "name": "markdown-editor",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "dependencies": {
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1"
@@ -9,7 +9,7 @@
   "display": "Markdown Editor",
   "description": "Write and preview Markdown.",
   "category": "Text",
-  "icon": "icon.svg",
-  "main": "index.cjs",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs",
   "defaultInstalled": false
 }

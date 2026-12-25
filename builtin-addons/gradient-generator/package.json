@@ -1,10 +1,10 @@
 {
   "name": "gradient-generator",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "display": "Gradient Generator",
   "description": "Create CSS gradients.",
   "category": "Design",
-  "icon": "icon.svg",
-  "main": "index.cjs",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs",
   "defaultInstalled": false
 }

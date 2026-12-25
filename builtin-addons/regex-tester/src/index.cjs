@@ -1,0 +1,17 @@
+const { Addon, Command } = require("command-z");
+
+const addon = new Addon();
+
+addon.register(
+  new Command({
+    id: "regex",
+    name: "Regex Tester",
+    description: "Test regular expressions",
+    priority: 82,
+    category: "Tools",
+    match: "^(regex|regexp|regex tester|regular expression tester)$",
+    page: "page.tsx",
+  }),
+);
+
+addon.start();
