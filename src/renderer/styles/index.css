@@ -1043,72 +1043,199 @@ body {
   text-align: center;
 }
 
+.web-search-view {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  color: #969cab;
+}
+
 .terminal-view {
   min-height: 292px;
   max-height: 330px;
   padding: 12px;
+  gap: 10px;
+  overflow-y: auto;
 }
 
-.terminal-view pre {
-  height: 280px;
-  margin: 0;
-  overflow: auto;
-  border: 1px solid #ffffff10;
-  border-radius: 8px;
-  background: #101115;
-  color: #dce2eb;
-  font:
-    12px/1.55 Consolas,
-    "SFMono-Regular",
-    monospace;
-  padding: 12px;
-  white-space: pre-wrap;
-}
-
-.terminal-view pre.empty {
-  color: #969cab;
-}
-
-.terminal-status,
-.terminal-confirm {
-  display: flex;
-  height: 30px;
+.terminal-toolbar,
+.terminal-location,
+.terminal-indicator {
   align-items: center;
+}
+
+.terminal-toolbar {
   justify-content: space-between;
-  padding: 0 4px;
-  color: #afb4c0;
+  min-height: 30px;
+}
+
+.terminal-location {
+  min-width: 0;
+  color: #969cab;
+  font-size: 12px;
+}
+
+.terminal-location span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-location svg {
+  flex: none;
+  font-size: 16px;
+}
+
+.terminal-indicator {
+  flex: none;
+  gap: 6px;
   font-size: 11px;
 }
 
-.terminal-status button {
-  height: 24px;
+.terminal-indicator.success {
+  color: #69c99a;
+}
+
+.terminal-indicator.failed {
+  color: #e58b91;
+}
+
+.terminal-indicator.running {
+  color: #a9b5ca;
+}
+
+.terminal-indicator svg {
+  font-size: 14px;
+}
+
+.terminal-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e8bd70;
+  animation: terminal-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes terminal-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.terminal-console {
+  min-height: 190px;
+  max-height: 220px;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 10px;
+  background: #101115;
+}
+
+.terminal-session {
+  gap: 10px;
+}
+
+.terminal-command {
+  align-items: center;
+  gap: 8px;
+  color: #e0e5ee;
+}
+
+.terminal-command > svg {
+  flex: none;
+  color: #969cab;
+}
+
+.terminal-command code {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font:
+    12px Consolas,
+    "SFMono-Regular",
+    monospace;
+}
+
+.terminal-command .cz-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.terminal-console .cz-code {
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: #ffffff10;
-  color: inherit;
-  cursor: pointer;
+  background: transparent;
+  color: #b7c0cf;
+  font:
+    12px/1.6 Consolas,
+    "SFMono-Regular",
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.terminal-empty {
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 140px;
+  text-align: center;
+}
+
+.terminal-empty > svg {
+  margin-bottom: 4px;
+  color: #777f91;
+}
+
+.terminal-empty small {
+  color: #777f91;
+}
+
+.terminal-confirmation {
+  padding: 10px 12px;
+  border-color: #e8bd7040;
+  background: #e8bd7010;
+}
+
+.terminal-confirmation > .cz-row {
+  align-items: center;
+  gap: 10px;
+}
+
+.terminal-confirmation > .cz-row > svg {
+  flex: none;
+  color: #e8bd70;
+  font-size: 18px;
+}
+
+.terminal-confirmation small {
+  color: #969cab;
+}
+
+.terminal-recent {
+  gap: 7px;
+}
+
+.terminal-recent-title {
+  align-items: center;
+  gap: 6px;
+  color: #969cab;
+  font-size: 11px;
 }
 
 .terminal-history {
   display: flex;
   gap: 6px;
-  margin: 0 0 8px;
   overflow-x: auto;
-  padding: 0 2px;
 }
 
-.terminal-history button {
-  height: 26px;
+.terminal-history .cz-button {
   flex: none;
-  border: 1px solid #ffffff12;
-  border-radius: 6px;
-  background: #ffffff08;
-  color: #cdd2dd;
-  cursor: pointer;
+  height: 28px;
   font:
-    11px "Segoe UI Variable",
-    sans-serif;
-  padding: 0 8px;
+    11px Consolas,
+    "SFMono-Regular",
+    monospace;
 }
 
 /* Addon workspace */
