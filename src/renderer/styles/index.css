@@ -1243,16 +1243,6 @@ body {
   min-height: 0;
 }
 
-.addon-detail-heading {
-  align-items: center;
-}
-
-.addon-detail-heading img {
-  flex: 0 0 auto;
-  object-fit: contain;
-  border-radius: 7px;
-}
-
 .addon-readme {
   min-height: 0;
   overflow: auto;
@@ -1355,4 +1345,14 @@ body {
 
 .addons-footer-actions button:hover {
   background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.addons-grid .cz-result {
+  cursor: pointer;
+}
+
+.addon-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
 }

@@ -264,37 +264,11 @@ export function AddonsView({ context, state, onStateChange }: Props) {
 
   return (
     <div className="cz-view addons-view">
-      <Row className="cz-between">
-        <Tabs
-          tabs={["Browse", "Installed"]}
-          value={state.tab}
-          onChange={(next) => {
-            updateState({
-              tab: next as AddonsViewState["tab"],
-              detailId: null,
-              detailTab: "Overview",
-            });
-          }}
-        />
-      </Row>
-
       <ErrorMessage>{error}</ErrorMessage>
 
       {detail ? (
         <>
-          <Row className="cz-between addon-detail-heading">
-            <Row>
-              {icon(detail)}
-              <div className="cz-copy">
-                <strong>{detail.display}</strong>
-                <small>
-                  {detail.category ?? "Other"} · v{detail.version}
-                  {detail.author ? ` · ${detail.author}` : ""}
-                </small>
-              </div>
-            </Row>
-            {controls(detail)}
-          </Row>
+          <div className="addon-detail-actions">{controls(detail)}</div>
 
           <Tabs
             tabs={["Overview", "Settings"]}
@@ -354,19 +328,38 @@ export function AddonsView({ context, state, onStateChange }: Props) {
           )}
         </>
       ) : (
-        <ResultList className="addons-grid">
-          {visible.map((addon) => (
-            <ResultItem
-              key={addon.id}
-              icon={icon(addon)}
-              title={addon.display}
-              subtitle={`${addon.category ?? "Other"} · ${addon.description ?? ""}`}
-              actions={controls(addon)}
-              onClick={() => updateState({ detailId: addon.id })}
+        <>
+          <Row className="cz-between">
+            <Tabs
+              tabs={["Browse", "Installed"]}
+              value={state.tab}
+              onChange={(next) =>
+                updateState({
+                  tab: next as AddonsViewState["tab"],
+                  detailTab: "Overview",
+                })
+              }
             />
-          ))}
-          {!visible.length && <EmptyState>No matching addons</EmptyState>}
-        </ResultList>
+          </Row>
+
+          <ResultList className="addons-grid">
+            {visible.map((addon) => (
+              <ResultItem
+                key={addon.id}
+                icon={icon(addon)}
+                title={addon.display}
+                subtitle={`${addon.category ?? "Other"} · ${addon.description ?? ""}`}
+                onClick={() =>
+                  updateState({
+                    detailId: addon.id,
+                    detailTab: "Overview",
+                  })
+                }
+              />
+            ))}
+            {!visible.length && <EmptyState>No matching addons</EmptyState>}
+          </ResultList>
+        </>
       )}
     </div>
   );

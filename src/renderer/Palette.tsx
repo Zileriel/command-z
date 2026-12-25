@@ -44,23 +44,63 @@ export default function Palette() {
   const [, setVersion] = useState(0);
   const [activeView, setActiveView] = useState<ActiveView | null>(null);
   const [addons, setAddons] = useState<AddonInfo[]>([]);
+  const [detailAddon, setDetailAddon] = useState<AddonInfo | null>(null);
   const [addonResults, setAddonResults] = useState<AddonResult[]>([]);
   const [activeCommand, setActiveCommand] = useState<Command | null>(null);
   const [navigation, setNavigation] = useState<NavigationEntry[]>([]);
 
   const openRequest = useRef(0);
+
+  const detailId =
+    activeView?.type === "addons" ? activeView.state.detailId : null;
+
   const activeAddonIcon =
-    activeView?.type === "addon" ? activeView.icon : undefined;
+    activeView?.type === "addon"
+      ? activeView.icon
+      : detailId
+        ? detailAddon?.icon
+        : undefined;
+
   const activeAddonName =
     activeView?.type === "addon"
       ? activeView.name
-      : activeView
-        ? "Addons"
-        : undefined;
+      : detailId
+        ? (detailAddon?.display ?? "Addon")
+        : activeView?.type === "addons"
+          ? "Addons"
+          : undefined;
 
   const inputRef = useRef<HTMLInputElement>(null);
 
   const host = window.electronAPI;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!detailId) {
+      setDetailAddon(null);
+      return;
+    }
+
+    setDetailAddon(null);
+
+    Promise.all([host.addons.list(), host.addons.catalog()])
+      .then(([installed, catalog]) => {
+        if (cancelled) return;
+
+        setDetailAddon(
+          installed.find((addon) => addon.id === detailId) ??
+            catalog.find((addon) => addon.id === detailId) ??
+            null,
+        );
+      })
+      .catch(console.error);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [detailId, host]);
+
   const refresh = () => setVersion((value) => value + 1);
   const context: Context = { host, refresh };
 
@@ -520,7 +560,8 @@ export default function Palette() {
         <input
           ref={inputRef}
           autoFocus
-          value={query}
+          value={detailId ? (activeAddonName ?? "") : query}
+          readOnly={Boolean(detailId)}
           placeholder={
             activeAddonName ?? effectiveCommand?.name ?? "Search commands..."
           }
