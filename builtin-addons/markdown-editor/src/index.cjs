@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Text",
     match: "\\b(markdown|md)\\b",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

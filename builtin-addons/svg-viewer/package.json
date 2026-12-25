@@ -1,6 +1,7 @@
 {
   "name": "svg-viewer",
   "version": "1.2.0",
+  "author": "zileriel",
   "display": "SVG Viewer",
   "description": "Preview and inspect SVG markup.",
   "category": "Design",

@@ -10,7 +10,7 @@ addon.register(
     priority: 84,
     category: "Development",
     match: "\\b(apply patch|patch source|patch file)\\b",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

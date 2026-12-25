@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Tools",
     match: "^(regex|regexp|regex tester|regular expression tester)$",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

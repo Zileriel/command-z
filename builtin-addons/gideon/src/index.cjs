@@ -108,14 +108,14 @@ addon.register(
     match: /.+/s,
     priority: 10,
     fallback: true,
-    page: "page.tsx",
+    page: "src/page.tsx",
 
     resolve: (input) => [
       {
         key: "gideon:chat",
         title: "Ask Gideon",
         subtitle: input.trim(),
-        page: "page.tsx",
+        page: "src/page.tsx",
         priority: 10,
       },
     ],

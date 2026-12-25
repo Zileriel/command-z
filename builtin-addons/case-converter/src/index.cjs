@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Text",
     match: "\\b(case converter|uppercase|lowercase)\\b",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

@@ -1,6 +1,7 @@
 {
   "name": "unit-converter",
   "version": "1.2.0",
+  "author": "zileriel",
   "display": "Unit Converter",
   "description": "Convert common units.",
   "category": "Utilities",

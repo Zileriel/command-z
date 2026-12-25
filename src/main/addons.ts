@@ -571,10 +571,11 @@ export function createAddonManager(
     if (!manifest?.enabled) return null;
     const file = page;
     if (!file) return null;
-    const source = await readFile(path.join(dir, file), "utf8").catch(
-      () => null,
-    );
-    if (!source) return null;
+    try {
+      await readFile(path.join(dir, file), "utf8");
+    } catch {
+      throw new Error(`Addon page not found: ${id}/${file}`);
+    }
     try {
       const compiled = await build({
         absWorkingDir: dir,

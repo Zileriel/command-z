@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Text",
     match: "\\b(duplicate|unique) lines\\b",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

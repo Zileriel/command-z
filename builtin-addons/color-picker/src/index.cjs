@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Design",
     match: "\\b(color picker|color|colour)\\b",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Text",
     match: "\\b(clean text|text cleaner)\\b",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

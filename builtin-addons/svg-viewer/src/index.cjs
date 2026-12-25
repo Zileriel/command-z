@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Design",
     match: "\\bsvg\\b",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

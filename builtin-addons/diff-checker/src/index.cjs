@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Tools",
     match: "\\b(diff|compare)\\b",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

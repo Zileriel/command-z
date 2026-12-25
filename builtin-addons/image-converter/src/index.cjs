@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Images",
     match: "\\b(image convert|convert image|avif|webp)\\b",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

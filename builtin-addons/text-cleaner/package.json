@@ -1,6 +1,7 @@
 {
   "name": "text-cleaner",
   "version": "1.2.0",
+  "author": "zileriel",
   "display": "Text Cleaner",
   "description": "Normalize whitespace and clean text.",
   "category": "Text",

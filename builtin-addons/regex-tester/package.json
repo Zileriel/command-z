@@ -1,6 +1,7 @@
 {
   "name": "regex-tester",
   "version": "1.2.0",
+  "author": "zileriel",
   "display": "Regex Tester",
   "description": "Test regular expressions and inspect matches.",
   "category": "Tools",

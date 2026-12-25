@@ -1,6 +1,7 @@
 {
   "name": "json-formatter",
   "version": "1.2.0",
+  "author": "zileriel",
   "display": "JSON Formatter",
   "description": "Format, validate, and minify JSON.",
   "category": "Tools",

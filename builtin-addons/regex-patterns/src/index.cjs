@@ -10,7 +10,7 @@ addon.register(
     priority: 82,
     category: "Tools",
     match: "\\bregex patterns?\\b|^patterns$",
-    page: "page.tsx",
+    page: "src/page.tsx",
   }),
 );
 

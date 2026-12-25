@@ -11,13 +11,13 @@ addon.register(
     priority: 85,
     category: "Addons",
     match: /hello/i,
-    page: "page.tsx",
+    page: "src/page.tsx",
     resolve: (input) => [
       {
         key: "hello",
         title: "Hello from your addon",
         subtitle: input ? `Matched: ${input}` : "Custom addon screen",
-        page: "page.tsx",
+        page: "src/page.tsx",
       },
     ],
   }),

@@ -2,6 +2,7 @@
   "name": "latex-editor",
   "private": true,
   "version": "1.2.0",
+  "author": "zileriel",
   "dependencies": {
     "katex": "^0.16.22"
   },
