@@ -115,16 +115,18 @@ export function Tabs({
   onChange: (tab: string) => void;
 }) {
   return (
-    <div className="cz-row" role="tablist">
+    <div className="cz-tabs" role="tablist">
       {tabs.map((tab) => (
-        <Button
+        <button
           key={tab}
+          type="button"
           role="tab"
           aria-selected={tab === value}
+          className="cz-tab"
           onClick={() => onChange(tab)}
         >
           {tab}
-        </Button>
+        </button>
       ))}
     </div>
   );

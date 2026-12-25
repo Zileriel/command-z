@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LuChevronLeft, LuSearch, LuSettings, LuX } from "react-icons/lu";
+import {
+  LuChevronLeft,
+  LuSearch,
+  LuSettings,
+  LuX,
+  LuPuzzle,
+} from "react-icons/lu";
 import { Registry } from "../core/command-registry.ts";
 import { extensions } from "../extensions/index.ts";
 import type {
@@ -12,7 +18,7 @@ import type {
 import { settings as settingsExtension } from "../extensions/settings/index.ts";
 import { SettingsView } from "./views/SettingsView.tsx";
 import { AddonViewHost } from "./views/AddonViewHost.tsx";
-import { ErrorMessage, LoadingState } from "../../addon-sdk/src/ui.tsx";
+import { ErrorMessage, LoadingState, Toggle } from "../../addon-sdk/src/ui.tsx";
 import { AddonsView, type AddonsViewState } from "./views/AddonsView.tsx";
 
 const registry = new Registry();
@@ -45,6 +51,8 @@ export default function Palette() {
   const [activeView, setActiveView] = useState<ActiveView | null>(null);
   const [addons, setAddons] = useState<AddonInfo[]>([]);
   const [detailAddon, setDetailAddon] = useState<AddonInfo | null>(null);
+  const [addonActionBusy, setAddonActionBusy] = useState(false);
+  const [addonActionError, setAddonActionError] = useState("");
   const [addonResults, setAddonResults] = useState<AddonResult[]>([]);
   const [activeCommand, setActiveCommand] = useState<Command | null>(null);
   const [navigation, setNavigation] = useState<NavigationEntry[]>([]);
@@ -100,6 +108,34 @@ export default function Palette() {
       cancelled = true;
     };
   }, [detailId, host]);
+
+  const runAddonAction = async (action: () => Promise<unknown>) => {
+    if (!detailId || addonActionBusy) return;
+
+    setAddonActionBusy(true);
+    setAddonActionError("");
+
+    try {
+      await action();
+
+      const [installed, catalog] = await Promise.all([
+        host.addons.list(),
+        host.addons.catalog(),
+      ]);
+
+      setAddons(installed);
+
+      setDetailAddon(
+        installed.find((addon) => addon.id === detailId) ??
+          catalog.find((addon) => addon.id === detailId) ??
+          null,
+      );
+    } catch (error) {
+      setAddonActionError(String(error));
+    } finally {
+      setAddonActionBusy(false);
+    }
+  };
 
   const refresh = () => setVersion((value) => value + 1);
   const context: Context = { host, refresh };
@@ -301,11 +337,14 @@ export default function Palette() {
   const isScoped = Boolean(activeCommand || activeView);
 
   const headerActive = effectiveCommand || activeAddonName || inlineView;
+
   const EffectiveIcon =
-    effectiveCommand?.id === "settings.open" ||
-    effectiveCommand?.name === "Settings"
-      ? LuSettings
-      : effectiveCommand?.icon;
+    activeView?.type === "addons"
+      ? LuPuzzle
+      : effectiveCommand?.id === "settings.open" ||
+          effectiveCommand?.name === "Settings"
+        ? LuSettings
+        : effectiveCommand?.icon;
 
   let items: Item[];
 
@@ -427,12 +466,20 @@ export default function Palette() {
         } else if (!values.keepSearchText) {
           closeView();
         }
-        if (values.selectSearchText) inputRef.current?.select();
-        else inputRef.current?.focus();
+        if (!detailId) {
+          if (values.selectSearchText) inputRef.current?.select();
+          else inputRef.current?.focus();
+        }
         applyAppearance(values);
       }),
     [host, activeCommand, query],
   );
+
+  useEffect(() => {
+    if (detailId) {
+      inputRef.current?.blur();
+    }
+  }, [detailId]);
 
   useEffect(() => {
     void host.settings.getAll().then(applyAppearance);
@@ -559,7 +606,7 @@ export default function Palette() {
         )}
         <input
           ref={inputRef}
-          autoFocus
+          autoFocus={!detailId}
           value={detailId ? (activeAddonName ?? "") : query}
           readOnly={Boolean(detailId)}
           placeholder={
@@ -689,17 +736,73 @@ export default function Palette() {
       )}
       {activeView?.type === "addons" ? (
         <footer className="palette-footer addons-footer">
-          <div className="addons-footer-actions">
-            <button type="button" onClick={() => void host.addons.install()}>
-              Install folder
-            </button>
-            <button
-              type="button"
-              onClick={() => void host.addons.createTemplate()}
-            >
-              Create addon
-            </button>
-          </div>
+          {detailId ? (
+            <>
+              <div className="addon-footer-meta">
+                {detailAddon?.author && <span>{detailAddon.author}</span>}
+                {detailAddon && <span>v{detailAddon.version}</span>}
+                {addonActionError && (
+                  <span className="addon-footer-error">{addonActionError}</span>
+                )}
+              </div>
+
+              {detailAddon && (
+                <div className="addons-footer-actions">
+                  {detailAddon.installed ? (
+                    <>
+                      <Toggle
+                        label={detailAddon.enabled ? "Enabled" : "Disabled"}
+                        checked={detailAddon.enabled}
+                        disabled={addonActionBusy}
+                        onChange={(enabled) => {
+                          void runAddonAction(() =>
+                            host.addons.setEnabled(detailAddon.id, enabled),
+                          );
+                        }}
+                      />
+
+                      <button
+                        type="button"
+                        disabled={addonActionBusy}
+                        onClick={() =>
+                          void runAddonAction(() =>
+                            host.addons.remove(detailAddon.id),
+                          )
+                        }
+                      >
+                        Uninstall
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={addonActionBusy}
+                      onClick={() =>
+                        void runAddonAction(() =>
+                          host.addons.installBuiltin(detailAddon.id),
+                        )
+                      }
+                    >
+                      {addonActionBusy ? "Installing…" : "Install"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="addons-footer-actions">
+              <button type="button" onClick={() => void host.addons.install()}>
+                Install folder
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void host.addons.createTemplate()}
+              >
+                Create addon
+              </button>
+            </div>
+          )}
         </footer>
       ) : effectiveCommand || inlineView ? (
         <footer className="palette-footer">

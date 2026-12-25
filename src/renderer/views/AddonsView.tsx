@@ -3,7 +3,6 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { AddonInfo, AddonConfigOption, Context } from "../../sdk/index.ts";
 import {
-  Button,
   EmptyState,
   ErrorMessage,
   Input,
@@ -106,20 +105,6 @@ export function AddonsView({ context, state, onStateChange }: Props) {
       active = false;
     };
   }, [detail?.id, detail?.installed, state.detailTab, context.host]);
-
-  const act = async (id: string, action: () => Promise<unknown>) => {
-    setBusy(id);
-    setError("");
-
-    try {
-      await action();
-      await refresh();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setBusy("");
-    }
-  };
 
   const updateState = (patch: Partial<AddonsViewState>) => {
     onStateChange({ ...state, ...patch });
@@ -225,42 +210,18 @@ export function AddonsView({ context, state, onStateChange }: Props) {
       .includes(search),
   );
 
+  const groups = Object.entries(
+    visible.reduce<Record<string, AddonInfo[]>>((groups, addon) => {
+      const category = addon.category || "Other";
+
+      (groups[category] ??= []).push(addon);
+
+      return groups;
+    }, {}),
+  ).sort(([a], [b]) => a.localeCompare(b));
+
   const icon = (addon: AddonInfo) =>
     addon.icon && <img src={addon.icon} alt="" width={34} height={34} />;
-
-  const controls = (addon: AddonInfo) => (
-    <Row onClick={(event) => event.stopPropagation()}>
-      {addon.installed ? (
-        <>
-          <Toggle
-            label="Enabled"
-            checked={addon.enabled}
-            disabled={!!busy}
-            onChange={() =>
-              void act(addon.id, () =>
-                addons.setEnabled(addon.id, !addon.enabled),
-              )
-            }
-          />
-          <Button
-            disabled={!!busy}
-            onClick={() => void act(addon.id, () => addons.remove(addon.id))}
-          >
-            Uninstall
-          </Button>
-        </>
-      ) : (
-        <Button
-          disabled={!!busy}
-          onClick={() =>
-            void act(addon.id, () => addons.installBuiltin(addon.id))
-          }
-        >
-          {busy === addon.id ? "Installing…" : "Install"}
-        </Button>
-      )}
-    </Row>
-  );
 
   return (
     <div className="cz-view addons-view">
@@ -268,19 +229,21 @@ export function AddonsView({ context, state, onStateChange }: Props) {
 
       {detail ? (
         <>
-          <div className="addon-detail-actions">{controls(detail)}</div>
+          {detail.installed ? (
+            <div className="addon-detail-toolbar">
+              <Tabs
+                tabs={["Overview", "Settings"]}
+                value={state.detailTab}
+                onChange={(next) =>
+                  updateState({
+                    detailTab: next as AddonsViewState["detailTab"],
+                  })
+                }
+              />
+            </div>
+          ) : null}
 
-          <Tabs
-            tabs={["Overview", "Settings"]}
-            value={state.detailTab}
-            onChange={(next) =>
-              updateState({
-                detailTab: next as AddonsViewState["detailTab"],
-              })
-            }
-          />
-
-          {state.detailTab === "Overview" ? (
+          {!detail.installed || state.detailTab === "Overview" ? (
             <article className="addon-readme">
               {readme === undefined ? (
                 <LoadingState />
@@ -329,7 +292,7 @@ export function AddonsView({ context, state, onStateChange }: Props) {
         </>
       ) : (
         <>
-          <Row className="cz-between">
+          <Row className="addons-catalog-toolbar">
             <Tabs
               tabs={["Browse", "Installed"]}
               value={state.tab}
@@ -342,23 +305,32 @@ export function AddonsView({ context, state, onStateChange }: Props) {
             />
           </Row>
 
-          <ResultList className="addons-grid">
-            {visible.map((addon) => (
-              <ResultItem
-                key={addon.id}
-                icon={icon(addon)}
-                title={addon.display}
-                subtitle={`${addon.category ?? "Other"} · ${addon.description ?? ""}`}
-                onClick={() =>
-                  updateState({
-                    detailId: addon.id,
-                    detailTab: "Overview",
-                  })
-                }
-              />
+          <div className="addons-catalog">
+            {groups.map(([category, addons]) => (
+              <section className="addons-category" key={category}>
+                <h3>{category}</h3>
+
+                <ResultList className="addons-grid">
+                  {addons.map((addon) => (
+                    <ResultItem
+                      key={addon.id}
+                      icon={icon(addon)}
+                      title={addon.display}
+                      subtitle={addon.description}
+                      onClick={() =>
+                        updateState({
+                          detailId: addon.id,
+                          detailTab: "Overview",
+                        })
+                      }
+                    />
+                  ))}
+                </ResultList>
+              </section>
             ))}
+
             {!visible.length && <EmptyState>No matching addons</EmptyState>}
-          </ResultList>
+          </div>
         </>
       )}
     </div>

@@ -1119,7 +1119,6 @@ body {
 }
 
 .addon-readme {
-  margin-top: 16px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -1174,7 +1173,6 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 6px 12px;
-  border-bottom: 1px solid #ffffff12;
 }
 
 .addons-detail-toolbar > .cz-row {
@@ -1355,4 +1353,281 @@ body {
   display: flex;
   justify-content: flex-end;
   align-items: center;
+}
+
+.addons-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+}
+
+.addons-catalog-toolbar {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+}
+
+.addons-catalog {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 18px;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+
+.addons-category {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.addons-category > h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #aeb4c1;
+}
+
+.addons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  flex: none;
+  gap: 8px;
+  overflow: visible;
+  padding: 0;
+}
+
+.addons-grid > .cz-result {
+  min-width: 0;
+  cursor: pointer;
+}
+
+.addons-grid .cz-copy {
+  min-width: 0;
+}
+
+.addons-grid .cz-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addon-detail-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 10px 12px;
+}
+
+.addon-readme,
+.addon-config {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+
+.addons-footer {
+  justify-content: space-between;
+}
+
+.addon-footer-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: #aeb4c1;
+}
+
+.addon-footer-meta span + span::before {
+  content: "·";
+  margin-right: 10px;
+  opacity: 0.6;
+}
+
+/* Actual tabs */
+.cz-tabs {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 16px;
+  width: max-content;
+  max-width: 100%;
+  border-bottom: 1px solid #ffffff14;
+}
+
+.cz-tab {
+  position: relative;
+  height: 34px;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: #aeb4c1;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cz-tab:hover {
+  color: inherit;
+}
+
+.cz-tab[aria-selected="true"] {
+  color: inherit;
+  font-weight: 600;
+}
+
+.cz-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: currentColor;
+}
+
+/* Addon catalog */
+.addons-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.addons-catalog {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  gap: 18px;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+
+.addons-category {
+  width: 100%;
+  min-width: 0;
+}
+
+.addons-category > h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.addons-category .addons-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, auto);
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+  overflow: visible;
+  padding: 0;
+}
+
+.addons-grid > .cz-result {
+  width: auto;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.addons-grid .cz-copy {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.addons-grid .cz-copy strong,
+.addons-grid .cz-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Addon details */
+.addon-detail-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 10px 12px;
+}
+
+/* Addon footer */
+.addons-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.addon-footer-meta,
+.addons-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.addons-footer-actions {
+  margin-left: auto;
+}
+
+.addon-footer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.addon-footer-toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.addon-footer-toggle-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 10px;
+  background: #ffffff20;
+  transition: background 150ms;
+}
+
+.addon-footer-toggle-track > span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #aeb4c1;
+  transition:
+    transform 150ms,
+    background 150ms;
+}
+
+.addon-footer-toggle input:checked + .addon-footer-toggle-track {
+  background: #0f766e;
+}
+
+.addon-footer-toggle input:checked + .addon-footer-toggle-track > span {
+  transform: translateX(12px);
+  background: white;
+}
+
+.addon-footer-toggle input:focus-visible + .addon-footer-toggle-track {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.addon-footer-toggle input:disabled + .addon-footer-toggle-track {
+  opacity: 0.5;
+}
+
+.addon-footer-error {
+  color: #ef7777;
 }
