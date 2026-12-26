@@ -1,0 +1,12 @@
+{
+  "name": "vscode",
+  "private": true,
+  "version": "1.0.0",
+  "author": "zileriel",
+  "display": "Visual Studio Code",
+  "description": "Quickly access your recent Visual Studio Code projects.",
+  "category": "Developer Tools",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs",
+  "defaultInstalled": false
+}

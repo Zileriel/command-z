@@ -8,7 +8,7 @@
   },
   "display": "Apply Patch",
   "description": "Apply standard and AI-generated patches to source code.",
-  "category": "Development",
+  "category": "Developer Tools",
   "icon": "assets/icon.svg",
   "main": "src/index.cjs",
   "defaultInstalled": false

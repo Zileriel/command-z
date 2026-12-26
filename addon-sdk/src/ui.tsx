@@ -194,15 +194,20 @@ export function ResultItem({
   icon,
   actions,
   onClick,
+  selected = false,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   icon?: ReactNode;
   actions?: ReactNode;
   onClick?: () => void;
+  selected?: boolean;
 }) {
   return (
-    <Card className="cz-result" onClick={onClick}>
+    <Card
+      className={cx("cz-result", selected && "cz-result-selected")}
+      onClick={onClick}
+    >
       {icon}
       <div className="cz-copy">
         <strong>{title}</strong>

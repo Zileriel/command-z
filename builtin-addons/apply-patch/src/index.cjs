@@ -8,7 +8,7 @@ addon.register(
     name: "Apply Patch",
     description: "Preview and apply a patch to source text.",
     priority: 84,
-    category: "Development",
+    category: "Developer Tools",
     match: "\\b(apply patch|patch source|patch file)\\b",
     page: "src/page.tsx",
   }),

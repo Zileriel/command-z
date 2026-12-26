@@ -130,6 +130,9 @@
   align-items: center;
   gap: 9px;
 }
+.cz-result-selected {
+  background: rgba(127, 127, 127, 0.12);
+}
 .cz-copy {
   display: flex;
   flex: 1;
