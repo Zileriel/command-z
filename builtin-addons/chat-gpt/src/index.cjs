@@ -51,7 +51,7 @@ addon.config.register([
   {
     id: "terminalApproval",
     label: "Require terminal approval",
-    describtion: "Ask before running PowerShell commands.",
+    description: "Ask before running PowerShell commands.",
     type: "boolean",
     default: true,
   },
