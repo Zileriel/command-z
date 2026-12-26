@@ -54,7 +54,19 @@ export async function discoverBuiltinAddons() {
         const directory = path.join(root, entry.name);
         const manifest = await readAddonManifest(directory);
 
-        if (!manifest || manifest.name !== entry.name) {
+        if (!manifest) {
+          console.warn(
+            `[Addons] Skipping "${entry.name}": invalid or missing package.json`,
+          );
+
+          return null;
+        }
+
+        if (manifest.name !== entry.name) {
+          console.warn(
+            `[Addons] Skipping "${entry.name}": package name "${manifest.name}" must match folder name`,
+          );
+
           return null;
         }
 
