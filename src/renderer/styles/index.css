@@ -185,12 +185,13 @@ body {
   min-height: 58px;
   padding: 7px 10px;
   border-radius: 9px;
-  cursor: default;
+  cursor: pointer;
   transition:
     background 90ms ease,
     transform 90ms ease;
 }
 
+.result-list li:hover,
 .result-list li.selected {
   background: #ffffff12;
 }

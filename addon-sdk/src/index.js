@@ -30,6 +30,7 @@ class Command {
       fallback: this.fallback,
       matchEmpty: this.matchEmpty,
       hiddenOnHome: this.hiddenOnHome,
+      hasResolver: Boolean(this.resolve),
       match:
         this.match instanceof RegExp
           ? this.match.source

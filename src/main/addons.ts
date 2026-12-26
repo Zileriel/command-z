@@ -636,6 +636,8 @@ export function createAddonManager(
       const manifest = await readManifest(addon.directory);
       if (!manifest) continue;
       for (const command of runtimeCommands.get(addon.id) ?? []) {
+        if (command.hasResolver) continue;
+
         const text = input.trim();
         const prefix = command.prefix?.trim();
 

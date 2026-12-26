@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefAttributes } from "react";
 import type {
   ButtonHTMLAttributes,
   HTMLAttributes,
@@ -205,18 +205,30 @@ export function ResultItem({
   selected?: boolean;
   className?: string;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+
+    ref.current?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  }, [selected]);
   return (
-    <Card
-      className={cx("cz-result", selected && "cz-result-selected", className)}
-      onClick={onClick}
-    >
-      {icon}
-      <div className="cz-copy">
-        <strong>{title}</strong>
-        {subtitle && <small>{subtitle}</small>}
-      </div>
-      {actions}
-    </Card>
+    <div ref={ref}>
+      <Card
+        className={cx("cz-result", selected && "cz-result-selected", className)}
+        onClick={onClick}
+      >
+        {icon}
+        <div className="cz-copy">
+          <strong>{title}</strong>
+          {subtitle && <small>{subtitle}</small>}
+        </div>
+        {actions}
+      </Card>
+    </div>
   );
 }
 export function PageFooter({

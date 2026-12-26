@@ -45,6 +45,7 @@ export interface AddonCommandInfo {
   matchEmpty?: boolean;
   hiddenOnHome?: boolean;
   canRun?: boolean;
+  hasResolver?: boolean;
 }
 
 export interface AddonInfo {

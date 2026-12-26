@@ -95,4 +95,53 @@ addon.register(
   }),
 );
 
+addon.register(
+  new Command({
+    id: "search-projects",
+    name: "Search Projects",
+    description: "Search recent Visual Studio Code projects.",
+    category: "Developer Tools",
+    fallback: true,
+    hiddenOnHome: true,
+    priority: 90,
+    match: /\S/,
+
+    async resolve(input) {
+      const terms = input.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+      if (!terms.length) return [];
+
+      const projects = getRecentProjects();
+      const limit = Number(await addon.config.get("maxResults"));
+
+      return projects
+        .slice(0, Number.isFinite(limit) ? limit : 30)
+        .filter((project) => {
+          const text = `${project.name} ${project.path}`.toLowerCase();
+
+          return terms.every((term) => text.includes(term));
+        })
+        .map((project) => ({
+          key: `project:${encodeURIComponent(project.path)}`,
+          title: project.name,
+          subtitle: project.path,
+        }));
+    },
+
+    async execute({ itemId, host, config }) {
+      const path = decodeURIComponent(itemId.slice("project:".length));
+
+      await openProject(
+        path,
+        {
+          executable: await config.get("executable"),
+        },
+        Boolean(await config.get("newWindow")),
+      );
+
+      await host.hide();
+    },
+  }),
+);
+
 addon.start();

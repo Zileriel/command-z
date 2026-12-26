@@ -213,7 +213,14 @@ export default function Page({
               subtitle={project.path}
               icon={
                 <span className="vscode-project-icon">
-                  <img src="../assets/icon.svg" alt="vscode" />
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+                    <path
+                      fill="#007ACC"
+                      d="M24.1 2.2 11.4 13.8 5.3 9.2 2 11l5.6 5L2 21l3.3 1.8 6.1-4.6 12.7 11.6L30 27V5z"
+                    />
+                    <path fill="#1F9CF0" d="M24.1 2.2v27.6L30 27V5z" />
+                    <path fill="#0065A9" d="M24.1 8.5 15 16l9.1 7.5z" />
+                  </svg>
                 </span>
               }
               onClick={() => {
