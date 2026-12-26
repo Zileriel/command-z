@@ -2,28 +2,43 @@
   width: 100%;
 }
 
+.vscode-project {
+  min-height: 34px;
+  padding: 5px 8px;
+}
+
 .vscode-project-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 7px;
+  width: 24px;
+  height: 24px;
   color: #3794ff;
-  background: rgba(55, 148, 255, 0.1);
 }
 
-.vscode-project-actions {
-  flex-shrink: 0;
-  opacity: 0;
-  transition: opacity 120ms ease;
+.vscode-project-icon svg {
+  width: 18px;
+  height: 18px;
 }
 
-.vscode-project-actions {
-  flex-shrink: 0;
-  opacity: 1;
+.vscode-project .cz-copy {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
 }
+
+.vscode-project .cz-copy strong {
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+.vscode-project .cz-copy small {
+  min-width: 0;
+  font-size: 11px;
+  opacity: 0.5;
+}
+
 .vscode-project-count {
   margin-left: auto;
   opacity: 0.65;

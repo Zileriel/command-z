@@ -195,6 +195,7 @@ export function ResultItem({
   actions,
   onClick,
   selected = false,
+  className,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -202,10 +203,11 @@ export function ResultItem({
   actions?: ReactNode;
   onClick?: () => void;
   selected?: boolean;
+  className?: string;
 }) {
   return (
     <Card
-      className={cx("cz-result", selected && "cz-result-selected")}
+      className={cx("cz-result", selected && "cz-result-selected", className)}
       onClick={onClick}
     >
       {icon}

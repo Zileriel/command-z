@@ -1,7 +1,7 @@
 {
   "name": "vscode",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "zileriel",
   "display": "Visual Studio Code",
   "description": "Quickly access your recent Visual Studio Code projects.",

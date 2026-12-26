@@ -36,92 +36,103 @@ function getStorageDirectory() {
 }
 
 function getRecentProjects() {
-  const databasePath = path.join(getStorageDirectory(), "state.vscdb");
+  const databasePaths = [
+    path.join(os.homedir(), ".vscode-shared", "sharedStorage", "state.vscdb"),
+    path.join(getStorageDirectory(), "state.vscdb"),
+  ];
 
-  if (!fs.existsSync(databasePath)) {
+  let data;
+
+  for (const databasePath of databasePaths) {
+    if (!fs.existsSync(databasePath)) {
+      continue;
+    }
+
+    const database = new DatabaseSync(databasePath, {
+      readOnly: true,
+    });
+
+    try {
+      const row = database
+        .prepare(
+          `
+          SELECT value
+          FROM ItemTable
+          WHERE key = ?
+        `,
+        )
+        .get("history.recentlyOpenedPathsList");
+
+      if (!row?.value) {
+        continue;
+      }
+
+      data = JSON.parse(row.value);
+      break;
+    } finally {
+      database.close();
+    }
+  }
+
+  if (!data) {
     return [];
   }
 
-  const database = new DatabaseSync(databasePath, {
-    readOnly: true,
-  });
+  const entries = Array.isArray(data.entries) ? data.entries : [];
+  const projects = [];
+  const seen = new Set();
 
-  try {
-    const row = database
-      .prepare(
-        `
-        SELECT value
-        FROM ItemTable
-        WHERE key = ?
-      `,
-      )
-      .get("history.recentlyOpenedPathsList");
+  for (const entry of entries) {
+    let uri;
+    let type;
 
-    if (!row?.value) {
-      return [];
+    if (typeof entry.folderUri === "string") {
+      uri = entry.folderUri;
+      type = "folder";
+    } else if (typeof entry.workspace?.configPath === "string") {
+      uri = entry.workspace.configPath;
+      type = "workspace";
+    } else if (
+      typeof entry.fileUri === "string" &&
+      entry.fileUri.toLowerCase().endsWith(".code-workspace")
+    ) {
+      uri = entry.fileUri;
+      type = "workspace";
+    } else {
+      continue;
     }
 
-    const data = JSON.parse(row.value);
-    const entries = Array.isArray(data.entries) ? data.entries : [];
+    let projectPath;
 
-    const projects = [];
-    const seen = new Set();
-
-    for (const entry of entries) {
-      let uri;
-      let type;
-
-      if (typeof entry.folderUri === "string") {
-        uri = entry.folderUri;
-        type = "folder";
-      } else if (typeof entry.workspace?.configPath === "string") {
-        uri = entry.workspace.configPath;
-        type = "workspace";
-      } else if (
-        typeof entry.fileUri === "string" &&
-        entry.fileUri.toLowerCase().endsWith(".code-workspace")
-      ) {
-        uri = entry.fileUri;
-        type = "workspace";
-      } else {
-        continue;
-      }
-
-      let projectPath;
-
-      try {
-        projectPath = fileURLToPath(uri);
-      } catch {
-        // Skip remote and malformed URIs.
-        continue;
-      }
-
-      const normalizedPath =
-        process.platform === "win32" ? projectPath.toLowerCase() : projectPath;
-
-      if (seen.has(normalizedPath)) {
-        continue;
-      }
-
-      seen.add(normalizedPath);
-
-      const name =
-        type === "workspace"
-          ? path.basename(projectPath, ".code-workspace")
-          : path.basename(projectPath);
-
-      projects.push({
-        name: entry.label || name,
-        path: projectPath,
-        uri,
-        type,
-      });
+    try {
+      projectPath = fileURLToPath(uri);
+    } catch {
+      continue;
     }
 
-    return projects;
-  } finally {
-    database.close();
+    const normalizedPath =
+      process.platform === "win32" ? projectPath.toLowerCase() : projectPath;
+
+    if (seen.has(normalizedPath)) {
+      continue;
+    }
+
+    seen.add(normalizedPath);
+
+    const name =
+      type === "workspace"
+        ? path.basename(projectPath, ".code-workspace")
+        : path.basename(projectPath);
+
+    projects.push({
+      name: entry.label || name,
+      path: projectPath,
+      uri,
+      type,
+    });
   }
+
+  return projects;
 }
 
 function searchProjects(projects, query) {

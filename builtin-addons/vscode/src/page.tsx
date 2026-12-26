@@ -6,12 +6,10 @@ import {
   EmptyState,
   ErrorMessage,
   FooterHint,
-  IconButton,
   LoadingState,
   PageFooter,
   ResultItem,
   ResultList,
-  Row,
   useSubmit,
 } from "command-z/ui";
 
@@ -28,91 +26,6 @@ interface ActionResult {
   projects?: Project[];
   success?: boolean;
   error?: string;
-}
-
-function ProjectIcon({ type }: { type: Project["type"] }) {
-  if (type === "workspace") {
-    return (
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M8 3H4a1 1 0 0 0-1 1v4" />
-        <path d="M16 3h4a1 1 0 0 1 1 1v4" />
-        <path d="M3 16v4a1 1 0 0 0 1 1h4" />
-        <path d="M21 16v4a1 1 0 0 1-1 1h-4" />
-        <rect x="7" y="7" width="10" height="10" rx="1" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-    </svg>
-  );
-}
-
-function ActionIcon({ name }: { name: "window" | "folder" | "copy" }) {
-  if (name === "window") {
-    return (
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-      >
-        <rect x="3" y="3" width="18" height="18" rx="2" />
-        <path d="M3 8h18M9 14h6m-3-3v6" />
-      </svg>
-    );
-  }
-
-  if (name === "folder") {
-    return (
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-      >
-        <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <rect x="8" y="8" width="13" height="13" rx="2" />
-      <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
-    </svg>
-  );
 }
 
 export default function Page({
@@ -232,16 +145,31 @@ export default function Page({
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
+      if (
+        event.key === "Enter" &&
+        event.ctrlKey &&
+        !event.shiftKey &&
+        !event.altKey
+      ) {
+        if (!selected) return;
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        void perform("reveal", selected);
+        return;
+      }
+
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
         return;
       }
 
-      if (!(event.target instanceof HTMLInputElement) || !filtered.length) {
+      if (!filtered.length) {
         return;
       }
 
       event.preventDefault();
-      event.stopPropagation();
+      event.stopImmediatePropagation();
 
       const currentIndex = filtered.findIndex(
         (project) => project.path === selected?.path,
@@ -255,12 +183,12 @@ export default function Page({
       setSelectedPath(filtered[nextIndex].path);
     }
 
-    window.addEventListener("keydown", handleKey, true);
+    document.addEventListener("keydown", handleKey, true);
 
     return () => {
-      window.removeEventListener("keydown", handleKey, true);
+      document.removeEventListener("keydown", handleKey, true);
     };
-  }, [filtered, selected]);
+  }, [filtered, selected, busy]);
 
   if (loading) {
     return <LoadingState label="Loading recent projects…" />;
@@ -280,47 +208,13 @@ export default function Page({
             <ResultItem
               key={project.path}
               selected={selected?.path === project.path}
+              className="vscode-project"
               title={project.name}
               subtitle={project.path}
               icon={
                 <span className="vscode-project-icon">
-                  <ProjectIcon type={project.type} />
+                  <img src="../assets/icon.svg" alt="vscode" />
                 </span>
-              }
-              actions={
-                <Row className="vscode-project-actions">
-                  <IconButton
-                    label="Open in new window"
-                    disabled={busy}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void perform("open-new-window", project);
-                    }}
-                  >
-                    <ActionIcon name="window" />
-                  </IconButton>
-
-                  <IconButton
-                    label="Reveal in file explorer"
-                    disabled={busy}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void perform("reveal", project);
-                    }}
-                  >
-                    <ActionIcon name="folder" />
-                  </IconButton>
-
-                  <IconButton
-                    label="Copy path"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void host.copy(project.path);
-                    }}
-                  >
-                    <ActionIcon name="copy" />
-                  </IconButton>
-                </Row>
               }
               onClick={() => {
                 setSelectedPath(project.path);
@@ -334,7 +228,9 @@ export default function Page({
       <PageFooter target={footer}>
         <FooterHint keys={["↑", "↓"]}>Navigate</FooterHint>
 
-        <FooterHint keys={["Enter"]}>Open project</FooterHint>
+        <FooterHint keys={["Enter"]}>Open Project</FooterHint>
+
+        <FooterHint keys={["Ctrl", "Enter"]}>Open in Explorer</FooterHint>
 
         {selected && (
           <span className="vscode-project-count">

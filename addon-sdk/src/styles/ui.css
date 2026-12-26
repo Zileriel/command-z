@@ -123,15 +123,23 @@
 .cz-results {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 .cz-result {
   display: flex;
   align-items: center;
   gap: 9px;
+  padding: 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 100ms ease;
 }
-.cz-result-selected {
-  background: rgba(127, 127, 127, 0.12);
+.cz-result:hover,
+.cz-result.cz-result-selected {
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 .cz-copy {
   display: flex;
