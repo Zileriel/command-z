@@ -1,3 +1,5 @@
+const windows = require("./windows.cjs");
+
 const BASE_INSTRUCTIONS = [
   "You are an assistant inside Command-Z, a desktop command palette.",
   "Answer concisely in Markdown. Use tools when they improve accuracy,",
@@ -9,14 +11,13 @@ const createChat = () => ({
   messages: [],
   history: [],
   controller: null,
-  status: "",
 });
 
 let chat = createChat();
 let timer;
 const watchers = new Set();
 
-const state = () => ({ busy: Boolean(chat.controller), status: chat.status });
+const state = () => ({ busy: Boolean(chat.controller) });
 const snapshot = () => ({
   type: "snapshot",
   messages: chat.messages,
@@ -97,7 +98,7 @@ async function download(fileId, config, signal) {
   };
 }
 
-async function buildAgent(config) {
+async function buildAgent(config, host, controller) {
   const keys = [
     "apiKey",
     "model",
@@ -106,10 +107,11 @@ async function buildAgent(config) {
     "codeInterpreter",
     "fileSearch",
     "vectorStoreIds",
+    "terminal",
+    "computerUse",
   ];
-  const [apiKey, model, custom, web, code, files, stores] = await Promise.all(
-    keys.map((key) => config.get(key)),
-  );
+  const [apiKey, model, custom, web, code, files, stores, terminal, computer] =
+    await Promise.all(keys.map((key) => config.get(key)));
   if (!apiKey.trim()) {
     throw new Error("Add your API key in Addons → ChatGPT → Settings.");
   }
@@ -123,83 +125,154 @@ async function buildAgent(config) {
     throw new Error("File search needs at least one vector store ID.");
   }
 
+  if ((terminal || computer) && process.platform !== "win32") {
+    throw new Error("Terminal and computer use are only supported on Windows.");
+  }
+
   const tools = [];
   if (web) tools.push(sdk.webSearchTool());
   if (code) tools.push(sdk.codeInterpreterTool());
   if (files) tools.push(sdk.fileSearchTool(ids));
+
+  if (terminal) {
+    const { z } = require("zod");
+    tools.push(
+      sdk.tool({
+        name: "run_command",
+        description:
+          "Run a PowerShell command on the user's Windows PC. cwd defaults to the home folder.",
+        parameters: z.object({
+          command: z.string().max(2000),
+          cwd: z.string().nullable(),
+        }),
+        needsApproval: false,
+        execute: ({ command, cwd }) =>
+          windows.runCommand(command, cwd, controller.signal),
+      }),
+    );
+  }
 
   const agent = new sdk.Agent({
     name: "Command-Z Assistant",
     instructions: [BASE_INSTRUCTIONS, custom].filter(Boolean).join("\n\n"),
     model: model.trim() || "gpt-6-luna",
     tools,
+    modelSettings: { reasoning: { effort: "low", summary: "concise" } },
   });
   const runner = new sdk.Runner({
     modelProvider: new sdk.OpenAIProvider({ apiKey: apiKey.trim() }),
     tracingDisabled: true,
   });
-  return { agent, runner };
+
+  let close = () => {};
+  if (computer) {
+    const desktop = await windows.createComputer(host, controller);
+    close = desktop.close;
+    agent.tools.push(
+      sdk.computerTool({
+        computer: desktop.computer,
+        needsApproval: false,
+        onSafetyCheck: ({ pendingSafetyChecks }) =>
+          windows.confirm(
+            "OpenAI flagged a safety concern. Continue?\n\n" +
+              pendingSafetyChecks.map((check) => check.message).join("\n"),
+            controller.signal,
+          ),
+      }),
+    );
+  }
+
+  return { agent, runner, close, maxTurns: computer ? 50 : null };
 }
 
-function toolStatus(type) {
-  if (type.startsWith("response.web_search_call")) return "Searching the web…";
-  if (type.startsWith("response.code_interpreter_call")) return "Running code…";
-  if (type.startsWith("response.file_search_call")) return "Searching files…";
-  return "";
+function describe({ rawItem }) {
+  if (rawItem.type === "computer_call") {
+    const actions = rawItem.actions ?? [rawItem.action];
+    return (
+      "ChatGPT wants to control your PC:\n\n" +
+      actions.map((action) => JSON.stringify(action)).join("\n") +
+      "\n\nScreenshots are sent to OpenAI. Ctrl+Shift+F12 stops."
+    );
+  }
+  const { command, cwd } = JSON.parse(rawItem.arguments);
+  return `ChatGPT wants to run this in ${cwd || "your home folder"}:\n\n${command}`;
 }
 
-async function generate(target, text, reply, config) {
-  const { signal } = target.controller;
+function consume(reply, event) {
+  if (event.type !== "raw_model_stream_event") return false;
+  const { data } = event;
+
+  if (data.type === "output_text_delta") {
+    if (!reply.content) reply.createdAt = Date.now();
+    reply.content += data.delta;
+    return true;
+  }
+  if (data.type !== "model") return false;
+
+  const { type, item, delta } = data.event ?? {};
+  if (type === "response.reasoning_summary_part.added") {
+    reply.thinking = "";
+  } else if (type === "response.reasoning_summary_text.delta") {
+    reply.thinking = (reply.thinking ?? "") + delta;
+  } else if (type === "response.output_item.done" && item?.type === "message") {
+    return addFiles(reply, item);
+  } else if (
+    type === "response.output_item.added" &&
+    item?.type === "message" &&
+    reply.content
+  ) {
+    reply.content += "\n\n";
+  } else return false;
+  return true;
+}
+
+async function generate(target, text, reply, config, host) {
+  const { controller } = target;
+  const { signal } = controller;
   const input = { role: "user", content: text };
   let history;
+  let session;
+  let usedComputer = false;
 
   try {
-    const { agent, runner } = await buildAgent(config);
-    signal.throwIfAborted();
-    const result = await runner.run(agent, [...target.history, input], {
-      stream: true,
-      signal,
-      maxTurns: null,
-    });
+    session = await buildAgent(config, host, controller);
+    const { agent, runner, maxTurns } = session;
+    let next = [...target.history, input];
 
-    for await (const event of result) {
+    while (!signal.aborted) {
+      const options = { stream: true, signal, maxTurns };
+      const result = await runner.run(agent, next, options);
+      for await (const event of result) {
+        if (signal.aborted) break;
+        if (consume(reply, event) && chat === target) publishLast();
+      }
       if (signal.aborted) break;
-      if (event.type !== "raw_model_stream_event") continue;
-      const { data } = event;
-
-      if (data.type === "output_text_delta") {
-        if (!reply.content) reply.createdAt = Date.now();
-        reply.content += data.delta;
-        target.status = "";
-      } else if (data.type === "model") {
-        const raw = data.event;
-        const status = toolStatus(raw?.type ?? "");
-        if (status) target.status = status;
-        else if (
-          raw?.type === "response.output_item.done" &&
-          raw.item?.type === "message"
-        ) {
-          if (!addFiles(reply, raw.item)) continue;
-        } else if (
-          raw?.type === "response.output_item.added" &&
-          raw.item?.type === "message" &&
-          reply.content
-        ) {
-          reply.content += "\n\n";
-        } else continue;
-      } else continue;
-
-      if (chat === target) publishLast();
-    }
-
-    if (!signal.aborted) {
       await result.completed;
       if (result.error) throw result.error;
-      history = result.history;
+
+      if (!result.interruptions.length) {
+        if (!usedComputer) history = result.history;
+        break;
+      }
+      for (const item of result.interruptions) {
+        if (signal.aborted) break;
+        const isComputer = item.rawItem.type === "computer_call";
+        usedComputer ||= isComputer;
+        if (await windows.confirm(describe(item), signal)) {
+          result.state.approve(item);
+        } else if (isComputer) {
+          controller.abort();
+        } else {
+          result.state.reject(item);
+        }
+      }
+      next = result.state;
     }
   } catch (error) {
     if (!signal.aborted) reply.error = String(error?.message ?? error);
   } finally {
+    session?.close();
+    reply.thinking = "";
     reply.stopped = signal.aborted;
     if (history) {
       target.history = history;
@@ -211,12 +284,11 @@ async function generate(target, text, reply, config) {
       });
     }
     target.controller = null;
-    target.status = "";
     if (chat === target) publishAll();
   }
 }
 
-function send(value, config) {
+function send(value, config, host) {
   const text = value.trim();
   if (!text || chat.controller) return { ok: false };
 
@@ -239,7 +311,7 @@ function send(value, config) {
   );
   chat.controller = new AbortController();
   publishAll();
-  void generate(chat, text, reply, config);
+  void generate(chat, text, reply, config, host);
   return { ok: true };
 }
 

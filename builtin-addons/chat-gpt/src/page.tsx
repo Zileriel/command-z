@@ -19,6 +19,7 @@ interface Message {
   error?: string;
   stopped?: boolean;
   createdAt: number;
+  thinking?: string;
   files?: ChatFile[];
 }
 
@@ -27,7 +28,7 @@ interface ChatFile {
   name: string;
 }
 
-type Update = { busy: boolean; status: string } & (
+type Update = { busy: boolean } & (
   | { type: "snapshot"; messages: Message[] }
   | { type: "message"; message: Message }
 );
@@ -139,6 +140,11 @@ const Bubble = React.memo(function Bubble({
         {icon && <img src={icon} alt="ChatGPT" />}
       </span>
       <div className="chatgpt-reply">
+        {message.thinking && (
+          <div className="chatgpt-thinking" role="status">
+            <ReactMarkdown>{message.thinking}</ReactMarkdown>
+          </div>
+        )}
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
@@ -174,7 +180,6 @@ export default function Page({
   const [chat, setChat] = useState({
     messages: [] as Message[],
     busy: false,
-    status: "",
   });
   const [error, setError] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
@@ -208,7 +213,6 @@ export default function Page({
         const update = event.data as Update;
         setChat((current) => ({
           busy: update.busy,
-          status: update.status,
           messages:
             update.type === "snapshot"
               ? update.messages
@@ -268,11 +272,6 @@ export default function Page({
           icon={icon}
         />
       ))}
-      {chat.busy && (
-        <small className="chatgpt-status" role="status">
-          {chat.status || "Working…"}
-        </small>
-      )}
 
       <PageFooter target={footer}>
         {chat.busy && (

@@ -49,8 +49,9 @@
   padding: 5px 9px;
   border: 1px solid #8884;
 }
-.chatgpt-status {
+.chatgpt-thinking {
   opacity: 0.65;
+  font-size: 12px;
 }
 .chatgpt-stop {
   margin-right: auto;

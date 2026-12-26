@@ -34,6 +34,13 @@ addon.config.register([
     default: false,
   },
   { id: "fileSearch", label: "File search", type: "boolean", default: false },
+  { id: "terminal", label: "Terminal", type: "boolean", default: false },
+  {
+    id: "computerUse",
+    label: "Computer use",
+    type: "boolean",
+    default: false,
+  },
   {
     id: "vectorStoreIds",
     label: "Vector store IDs",
@@ -52,8 +59,8 @@ addon.register(
     priority: 81,
     fallback: true,
     page: "src/page.tsx",
-    execute({ itemId, input, config }) {
-      if (itemId === "send") return chat.send(input, config);
+    execute({ itemId, input, config, host }) {
+      if (itemId === "send") return chat.send(input, config, host);
       if (itemId === "stop") chat.stop();
       if (itemId === "new") chat.reset();
       return { ok: true };
