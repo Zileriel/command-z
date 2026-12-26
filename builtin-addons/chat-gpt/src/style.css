@@ -88,3 +88,25 @@
   font-size: 10px;
   opacity: 0.55;
 }
+.chatgpt-approval {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #d6a64b;
+  border-radius: 8px;
+  user-select: text;
+}
+
+.chatgpt-approval pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.chatgpt-approval-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

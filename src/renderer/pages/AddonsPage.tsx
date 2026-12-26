@@ -132,14 +132,19 @@ export function AddonsPage({ context, state, onStateChange }: Props) {
   const updateConfig = async (option: AddonConfigOption, value: unknown) => {
     if (!detail) return;
 
+    const previous = configValues[option.id] ?? option.default;
+
     setConfigValues((current) => ({ ...current, [option.id]: value }));
+    setError("");
 
     try {
       await addons.setConfig(detail.id, option.id, value);
     } catch (reason) {
       setError(String(reason));
-      const values = await addons.getConfig(detail.id);
-      setConfigValues(values);
+      setConfigValues((current) => ({
+        ...current,
+        [option.id]: previous,
+      }));
     }
   };
 

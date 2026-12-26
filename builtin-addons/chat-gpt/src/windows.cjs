@@ -12,9 +12,6 @@ const helper = (mode) =>
     "powershell.exe",
     [
       "-NoProfile",
-      "-NonInteractive",
-      "-ExecutionPolicy",
-      "Bypass",
       "-File",
       SCRIPT,
       "-Mode",
@@ -45,15 +42,30 @@ function confirm(message, signal) {
 async function createComputer(host, controller) {
   const { signal } = controller;
   const server = helper("serve");
-  const watcher = helper("watch");
+  let watcher;
+  let closed = false;
+  let failure;
+  let stderr = "";
   const waiting = [];
+
   const close = () => {
+    if (closed) return;
+    closed = true;
+
     server.kill();
-    watcher.kill();
+    watcher?.kill();
+
+    while (waiting.length) {
+      waiting.shift().reject(new Error("Computer use stopped."));
+    }
   };
 
-  watcher.stdout.on("data", () => controller.abort());
   signal.addEventListener("abort", close, { once: true });
+
+  server.stderr.setEncoding("utf8");
+  server.stderr.on("data", (data) => {
+    stderr += data;
+  });
 
   readline.createInterface({ input: server.stdout }).on("line", (line) => {
     const request = waiting.shift();
@@ -61,18 +73,45 @@ async function createComputer(host, controller) {
     if (line.startsWith("ok ")) request?.resolve(data);
     else request?.reject(new Error(data));
   });
-  const fail = () =>
+
+  const fail = (error) => {
+    failure = error;
+
     waiting.splice(0).forEach((request) => {
-      request.reject(new Error("The desktop helper stopped."));
+      request.reject(error);
     });
+  };
+
   server.on("error", fail);
-  server.on("close", fail);
+  server.on("close", (code) => {
+    fail(
+      new Error(
+        stderr.trim() || `The desktop helper stopped (exit code ${code}).`,
+      ),
+    );
+  });
 
   const send = (command) => {
     signal.throwIfAborted();
+    if (failure) return Promise.reject(failure);
+
+    if (closed || server.exitCode !== null) {
+      return Promise.reject(
+        new Error(stderr.trim() || "The desktop helper is not running."),
+      );
+    }
+
     return new Promise((resolve, reject) => {
       waiting.push({ resolve, reject });
-      server.stdin.write(`${encode(JSON.stringify(command))}\n`);
+      server.stdin.write(`${encode(JSON.stringify(command))}\n`, (error) => {
+        if (error) {
+          const index = waiting.findIndex(
+            (request) => request.reject === reject,
+          );
+          if (index !== -1) waiting.splice(index, 1);
+          reject(failure ?? error);
+        }
+      });
     });
   };
 
@@ -82,7 +121,26 @@ async function createComputer(host, controller) {
     return send(command);
   };
 
-  const dimensions = (await send({ op: "info" })).split(" ").map(Number);
+  let dimensions;
+
+  try {
+    dimensions = (await send({ op: "info" })).split(" ").map(Number);
+
+    if (dimensions.length !== 2 || dimensions.some(Number.isNaN)) {
+      throw new Error("The desktop helper returned invalid screen dimensions.");
+    }
+  } catch (error) {
+    close();
+    throw error;
+  }
+
+  watcher = helper("watch");
+  watcher.stdout.setEncoding("utf8");
+
+  watcher.stdout.on("data", (data) => {
+    if (data.includes("stop")) controller.abort();
+  });
+
   const computer = {
     environment: "windows",
     dimensions,
@@ -111,6 +169,7 @@ async function createComputer(host, controller) {
     },
     wait: () => sleep(1000),
   };
+
   return { computer, close };
 }
 

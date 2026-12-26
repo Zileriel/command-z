@@ -11,13 +11,19 @@ const createChat = () => ({
   messages: [],
   history: [],
   controller: null,
+  approval: null,
+  decide: null,
 });
 
 let chat = createChat();
 let timer;
 const watchers = new Set();
 
-const state = () => ({ busy: Boolean(chat.controller) });
+const state = () => ({
+  busy: Boolean(chat.controller),
+  approval: chat.approval,
+});
+
 const snapshot = () => ({
   type: "snapshot",
   messages: chat.messages,
@@ -52,6 +58,41 @@ function watch(emit, signal) {
       { once: true },
     );
   });
+}
+
+function confirm(target, message) {
+  const { signal } = target.controller;
+
+  if (signal.aborted) return Promise.resolve(false);
+
+  return new Promise((resolve) => {
+    let settled = false;
+
+    const finish = (approved) => {
+      if (settled) return;
+      settled = true;
+
+      signal.removeEventListener("abort", cancel);
+      target.approval = null;
+      target.decide = null;
+
+      if (chat === target) publishAll();
+      resolve(approved);
+    };
+
+    const cancel = () => finish(false);
+
+    target.approval = message;
+    target.decide = finish;
+
+    signal.addEventListener("abort", cancel, { once: true });
+
+    if (chat === target) publishAll();
+  });
+}
+
+function decide(approved) {
+  chat.decide?.(approved);
 }
 
 function addFiles(reply, item) {
@@ -98,7 +139,7 @@ async function download(fileId, config, signal) {
   };
 }
 
-async function buildAgent(config, host, controller) {
+async function buildAgent(config, host, controller, target) {
   const keys = [
     "apiKey",
     "model",
@@ -109,9 +150,20 @@ async function buildAgent(config, host, controller) {
     "vectorStoreIds",
     "terminal",
     "computerUse",
+    "terminalApproval",
   ];
-  const [apiKey, model, custom, web, code, files, stores, terminal, computer] =
-    await Promise.all(keys.map((key) => config.get(key)));
+  const [
+    apiKey,
+    model,
+    custom,
+    web,
+    code,
+    files,
+    stores,
+    terminal,
+    computer,
+    terminalApproval,
+  ] = await Promise.all(keys.map((key) => config.get(key)));
   if (!apiKey.trim()) {
     throw new Error("Add your API key in Addons → ChatGPT → Settings.");
   }
@@ -145,7 +197,7 @@ async function buildAgent(config, host, controller) {
           command: z.string().max(2000),
           cwd: z.string().nullable(),
         }),
-        needsApproval: false,
+        needsApproval: terminalApproval,
         execute: ({ command, cwd }) =>
           windows.runCommand(command, cwd, controller.signal),
       }),
@@ -172,17 +224,18 @@ async function buildAgent(config, host, controller) {
       sdk.computerTool({
         computer: desktop.computer,
         needsApproval: false,
-        onSafetyCheck: ({ pendingSafetyChecks }) =>
-          windows.confirm(
+        onSafetyCheck: async ({ pendingSafetyChecks }) =>
+          pendingSafetyChecks.length === 0 ||
+          confirm(
+            target,
             "OpenAI flagged a safety concern. Continue?\n\n" +
               pendingSafetyChecks.map((check) => check.message).join("\n"),
-            controller.signal,
           ),
       }),
     );
   }
 
-  return { agent, runner, close, maxTurns: computer ? 50 : null };
+  return { agent, runner, close, maxTurns: 50 };
 }
 
 function describe({ rawItem }) {
@@ -235,7 +288,7 @@ async function generate(target, text, reply, config, host) {
   let usedComputer = false;
 
   try {
-    session = await buildAgent(config, host, controller);
+    session = await buildAgent(config, host, controller, target);
     const { agent, runner, maxTurns } = session;
     let next = [...target.history, input];
 
@@ -258,10 +311,8 @@ async function generate(target, text, reply, config, host) {
         if (signal.aborted) break;
         const isComputer = item.rawItem.type === "computer_call";
         usedComputer ||= isComputer;
-        if (await windows.confirm(describe(item), signal)) {
+        if (await confirm(target, describe(item))) {
           result.state.approve(item);
-        } else if (isComputer) {
-          controller.abort();
         } else {
           result.state.reject(item);
         }
@@ -272,6 +323,8 @@ async function generate(target, text, reply, config, host) {
     if (!signal.aborted) reply.error = String(error?.message ?? error);
   } finally {
     session?.close();
+    target.approval = null;
+    target.decide = null;
     reply.thinking = "";
     reply.stopped = signal.aborted;
     if (history) {
@@ -323,4 +376,4 @@ function reset() {
   publishAll();
 }
 
-module.exports = { send, stop, reset, watch, download };
+module.exports = { send, stop, reset, watch, download, decide };

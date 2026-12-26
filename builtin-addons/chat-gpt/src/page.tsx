@@ -28,7 +28,7 @@ interface ChatFile {
   name: string;
 }
 
-type Update = { busy: boolean } & (
+type Update = { busy: boolean; approval: string | null } & (
   | { type: "snapshot"; messages: Message[] }
   | { type: "message"; message: Message }
 );
@@ -180,6 +180,7 @@ export default function Page({
   const [chat, setChat] = useState({
     messages: [] as Message[],
     busy: false,
+    approval: null as string | null,
   });
   const [error, setError] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
@@ -193,7 +194,10 @@ export default function Page({
     });
   }, [addonId, host]);
 
-  const action = (name: "send" | "stop" | "new", input = "") =>
+  const action = (
+    name: "send" | "stop" | "new" | "approve" | "reject",
+    input = "",
+  ) =>
     host.addons.execute(addonId, "chat", name, input) as Promise<
       { ok: boolean } | undefined
     >;
@@ -213,6 +217,7 @@ export default function Page({
         const update = event.data as Update;
         setChat((current) => ({
           busy: update.busy,
+          approval: update.approval,
           messages:
             update.type === "snapshot"
               ? update.messages
@@ -272,6 +277,20 @@ export default function Page({
           icon={icon}
         />
       ))}
+
+      {chat.approval && (
+        <div className="chatgpt-approval" role="alert">
+          <strong>Approval required</strong>
+
+          <pre>{chat.approval}</pre>
+
+          <div className="chatgpt-approval-actions">
+            <Button onClick={() => void action("reject")}>Reject</Button>
+
+            <Button onClick={() => void action("approve")}>Approve</Button>
+          </div>
+        </div>
+      )}
 
       <PageFooter target={footer}>
         {chat.busy && (

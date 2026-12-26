@@ -48,6 +48,13 @@ addon.config.register([
     type: "string",
     default: "",
   },
+  {
+    id: "terminalApproval",
+    label: "Require terminal approval",
+    describtion: "Ask before running PowerShell commands.",
+    type: "boolean",
+    default: true,
+  },
 ]);
 
 addon.register(
@@ -63,6 +70,8 @@ addon.register(
       if (itemId === "send") return chat.send(input, config, host);
       if (itemId === "stop") chat.stop();
       if (itemId === "new") chat.reset();
+      if (itemId === "approve") chat.decide(true);
+      if (itemId === "reject") chat.decide(false);
       return { ok: true };
     },
     stream: ({ itemId, input, config, emit, signal }) =>
