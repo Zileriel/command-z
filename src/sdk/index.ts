@@ -17,6 +17,7 @@ export interface AppInfo {
   icon?: string;
   running: boolean;
   terminable: boolean;
+  uninstallable: boolean;
 }
 
 export interface AddonConfigOption {
@@ -118,6 +119,7 @@ export interface Host {
     launch: (id: string) => Promise<void>;
     launchAdmin: (id: string) => Promise<void>;
     terminate: (id: string) => Promise<void>;
+    uninstall: (id: string) => Promise<void>;
     onUpdate: (listener: (apps: AppInfo[]) => void) => () => void;
   };
   shell: {

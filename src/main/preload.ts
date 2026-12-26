@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     launch: (id: string) => ipcRenderer.invoke("app-launch", id),
     launchAdmin: (id: string) => ipcRenderer.invoke("app-launch-admin", id),
     terminate: (id: string) => ipcRenderer.invoke("app-terminate", id),
+    uninstall: (id: string) => ipcRenderer.invoke("app-uninstall", id),
     onUpdate: (listener: (apps: AppInfo[]) => void) => {
       const handler = (_event: unknown, apps: AppInfo[]) => listener(apps);
       ipcRenderer.on("apps-update", handler);

@@ -1393,3 +1393,58 @@ body {
 .home-footer:has(> [data-page-footer] .addons-footer-actions) {
   justify-content: space-between;
 }
+
+.home-footer:has(.apps-footer-actions) {
+  justify-content: space-between;
+}
+
+.apps-footer-hints,
+.apps-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.apps-footer-actions {
+  margin-left: auto;
+  gap: 6px;
+}
+
+.apps-footer-actions button {
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.apps-footer-actions button svg {
+  width: 13px;
+  height: 13px;
+}
+
+.apps-footer-actions button:hover {
+  background: #ffffff12;
+}
+
+.apps-footer-actions button.destructive,
+.apps-footer-error {
+  color: #ef7777;
+}
+
+.apps-footer-actions button.destructive:hover {
+  background: #ef77771a;
+}
+
+.apps-footer-error {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

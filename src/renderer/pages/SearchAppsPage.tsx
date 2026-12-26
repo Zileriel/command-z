@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LuCircleX, LuTrash2 } from "react-icons/lu";
 import { FooterHint, PageFooter } from "../../../addon-sdk/src/ui.tsx";
 import type { AppInfo, Context } from "../../sdk/index.ts";
 
@@ -11,6 +12,8 @@ export function SearchAppsPage({
 }) {
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [selected, setSelected] = useState(0);
+  const [error, setError] = useState("");
+  const selectedRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const stop = context.host.apps.onUpdate(setApps);
@@ -30,6 +33,13 @@ export function SearchAppsPage({
       return a.name.localeCompare(b.name);
     });
   const selectedApp = filtered[Math.min(selected, filtered.length - 1)];
+
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  }, [selected, input]);
 
   useEffect(() => setSelected(0), [input]);
 
@@ -58,17 +68,65 @@ export function SearchAppsPage({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [filtered.length, selectedApp?.id, context.host]);
 
+  async function terminate() {
+    if (!selectedApp) return;
+    setError("");
+
+    try {
+      await context.host.apps.terminate(selectedApp.id);
+      await context.host.apps.refresh();
+    } catch (reason) {
+      setError(String(reason));
+    }
+  }
+
+  async function uninstall() {
+    if (!selectedApp) return;
+    setError("");
+
+    try {
+      await context.host.apps.uninstall(selectedApp.id);
+      await context.host.apps.refresh();
+    } catch (reason) {
+      setError(String(reason));
+    }
+  }
+
   return (
     <div className="search-apps-page">
       <PageFooter target={context.footer}>
-        <FooterHint keys={["Enter"]}>Run</FooterHint>
-        <FooterHint keys={["Ctrl", "Enter"]}>Run as administrator</FooterHint>
+        <div className="apps-footer-hints">
+          <FooterHint keys={["Enter"]}>Run</FooterHint>
+          <FooterHint keys={["Ctrl", "Enter"]}>Run as administrator</FooterHint>
+          {error && <span className="apps-footer-error">{error}</span>}
+        </div>
+        {selectedApp && (
+          <div className="apps-footer-actions">
+            {selectedApp.running && selectedApp.terminable && (
+              <button type="button" onClick={() => void terminate()}>
+                <LuCircleX />
+                Terminate
+              </button>
+            )}
+            {selectedApp.uninstallable && (
+              <button
+                type="button"
+                className="destructive"
+                onClick={() => void uninstall()}
+              >
+                <LuTrash2 />
+                Uninstall
+              </button>
+            )}
+          </div>
+        )}
       </PageFooter>
       <div className="apps-list">
         {filtered.map((app, index) => (
           <button
             type="button"
             key={app.id}
+            ref={index === selected ? selectedRef : undefined}
             className={index === selected ? "selected" : ""}
             onMouseEnter={() => setSelected(index)}
             onClick={() => {

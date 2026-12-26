@@ -20,7 +20,73 @@ interface Entry {
   file: string;
   iconSource?: string;
   target?: string;
+  steamId?: string;
   owns?: (proc: Proc) => boolean;
+}
+
+async function steamEntries(): Promise<Entry[]> {
+  if (platform !== "win32") return [];
+
+  const script =
+    "(Get-ItemProperty 'HKCU:\\Software\\Valve\\Steam' -ErrorAction SilentlyContinue).SteamPath";
+  const { stdout } = await exec("powershell.exe", [
+    "-NoProfile",
+    "-Command",
+    script,
+  ]);
+  const steam = stdout.trim();
+  if (!steam) return [];
+
+  const libraryFile = await readFile(
+    path.join(steam, "steamapps", "libraryfolders.vdf"),
+    "utf8",
+  ).catch(() => "");
+
+  const libraries = [
+    steam,
+    ...Array.from(libraryFile.matchAll(/"path"\s+"([^"]+)"/g), (match) =>
+      match[1].replace(/\\\\/g, "\\"),
+    ),
+  ];
+
+  const result: Entry[] = [];
+
+  for (const library of new Set(libraries)) {
+    const dir = path.join(library, "steamapps");
+    const files = await readdir(dir).catch(() => []);
+
+    for (const file of files.filter((f) => /^appmanifest_\d+\.acf$/.test(f))) {
+      const manifest = await readFile(path.join(dir, file), "utf8").catch(
+        () => "",
+      );
+      const id = manifest.match(/"appid"\s+"(\d+)"/)?.[1];
+      const name = manifest.match(/"name"\s+"([^"]+)"/)?.[1];
+      const installDir = manifest.match(/"installdir"\s+"([^"]+)"/)?.[1];
+
+      if (!id || !name || !installDir) continue;
+
+      const folder = path.join(dir, "common", installDir);
+      const executables = await find(folder, ".exe");
+      const executable =
+        executables.find(
+          (f) => path.basename(f, ".exe").toLowerCase() === name.toLowerCase(),
+        ) ?? executables.find((f) => path.dirname(f) === folder);
+
+      result.push({
+        name,
+        file: "steam:" + id,
+        steamId: id,
+        iconSource: executable,
+        owns: executable
+          ? (p) =>
+              path.basename(p.command).toLowerCase() ===
+              path.basename(executable).toLowerCase()
+          : undefined,
+      });
+    }
+  }
+
+  return result;
 }
 
 function roots(): string[] {
@@ -100,7 +166,11 @@ async function read(file: string): Promise<Entry | null> {
         path.join("/usr/share/icons/hicolor/64x64/apps", `${data.icon}.png`),
       ];
       for (const candidate of candidates) {
-        if (await stat(candidate).then(() => true).catch(() => false)) {
+        if (
+          await stat(candidate)
+            .then(() => true)
+            .catch(() => false)
+        ) {
           iconSource = candidate;
           break;
         }
@@ -136,9 +206,10 @@ export function createAppManager() {
     const files = (
       await Promise.all(roots().map((r) => find(r, extension)))
     ).flat();
-    const found = (await Promise.all(files.map(read))).filter(
-      (e): e is Entry => !!e,
-    );
+    const found = [
+      ...(await Promise.all(files.map(read))),
+      ...(await steamEntries().catch(() => [])),
+    ].filter((e): e is Entry => !!e);
     const unique = new Map<string, Entry>();
     for (const entry of found)
       if (!unique.has(entry.name)) unique.set(entry.name, entry);
@@ -150,7 +221,9 @@ export function createAppManager() {
           const source = e.iconSource ?? e.file;
           const exists =
             platform === "linux"
-              ? await stat(source).then(() => true).catch(() => false)
+              ? await stat(source)
+                  .then(() => true)
+                  .catch(() => false)
               : true;
           const image = exists
             ? await app.getFileIcon(source, { size: "large" }).catch(() => null)
@@ -163,13 +236,21 @@ export function createAppManager() {
           icon: icons.get(e.file),
           running: !!e.owns && running.some(e.owns),
           terminable: !!e.owns,
+          uninstallable: platform === "win32" || !!e.steamId,
         };
       }),
     );
   };
 
   const launch = async (id: string) => {
-    if (!entries.has(id)) return;
+    const entry = entries.get(id);
+    if (!entry) return;
+
+    if (entry.steamId) {
+      await shell.openExternal("steam://run/" + entry.steamId);
+      return;
+    }
+
     if (platform === "linux") {
       spawn("gio", ["launch", id], { detached: true, stdio: "ignore" })
         .on("error", (error) => console.error(error))
@@ -187,7 +268,12 @@ export function createAppManager() {
       const target = entry.target.replace(/'/g, "''");
       spawn(
         "powershell.exe",
-        ["-NoLogo", "-NoProfile", "-Command", `Start-Process -FilePath '${target}' -Verb RunAs`],
+        [
+          "-NoLogo",
+          "-NoProfile",
+          "-Command",
+          `Start-Process -FilePath '${target}' -Verb RunAs`,
+        ],
         { detached: true, windowsHide: true, stdio: "ignore" },
       ).unref();
       return;
@@ -204,12 +290,32 @@ export function createAppManager() {
           await exec("taskkill", ["/pid", String(pid), "/t", "/f"], {
             windowsHide: true,
           });
-        else process.kill(pid, "SIGTERM");
+        else process.kill(pid, "SIGKILL");
       } catch (error) {
         console.error(error);
       }
     }
   };
 
-  return { list, launch, launchAdmin, terminate };
+  const uninstall = async (id: string) => {
+    const entry = entries.get(id);
+    if (!entry) throw new Error("Application not found");
+
+    if (entry.steamId) {
+      await shell.openExternal("steam://uninstall/" + entry.steamId);
+      return;
+    }
+
+    if (platform !== "win32") {
+      throw new Error("Uninstall unavailable");
+    }
+
+    await exec(
+      "winget",
+      ["uninstall", "--name", entry.name, "--exact", "--interactive"],
+      { windowsHide: true },
+    );
+  };
+
+  return { list, launch, launchAdmin, terminate, uninstall };
 }

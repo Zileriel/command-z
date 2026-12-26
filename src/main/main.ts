@@ -372,6 +372,10 @@ ipcMain.handle("app-terminate", async (_event, id: string) => {
   await new Promise((resolve) => setTimeout(resolve, 300));
   await publishApps();
 });
+ipcMain.handle("app-uninstall", async (_event, id: string) => {
+  await apps.uninstall(id);
+  await publishApps();
+});
 
 ipcMain.handle("hide", () => window.hide());
 const registerActivationShortcut = (): void => {
