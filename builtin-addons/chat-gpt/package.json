@@ -1,0 +1,17 @@
+{
+  "name": "chat-gpt",
+  "private": true,
+  "version": "1.0.2",
+  "author": "zileriel",
+  "dependencies": {
+    "@openai/agents": "^0.21.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "zod": "^4.0.0"
+  },
+  "displayName": "ChatGPT",
+  "description": "Chat with an OpenAI agent.",
+  "category": "Apps",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs"
+}

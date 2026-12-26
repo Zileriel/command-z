@@ -1,0 +1,89 @@
+.chatgpt-page {
+  height: 330px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.chatgpt-page > * {
+  flex-shrink: 0;
+}
+.chatgpt-user {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chatgpt-reply {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.chatgpt-reply p,
+.chatgpt-reply ul,
+.chatgpt-reply ol,
+.chatgpt-reply pre,
+.chatgpt-reply table {
+  margin: 0 0 8px;
+}
+.chatgpt-reply a {
+  color: #8297ff;
+}
+.chatgpt-reply pre {
+  overflow-x: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.chatgpt-reply code {
+  font-family: Consolas, monospace;
+}
+.chatgpt-reply table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.chatgpt-reply td,
+.chatgpt-reply th {
+  padding: 5px 9px;
+  border: 1px solid #8884;
+}
+.chatgpt-status {
+  opacity: 0.65;
+}
+.chatgpt-stop {
+  margin-right: auto;
+  border: 0;
+  background: transparent;
+  color: #ef7777;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  padding: 4px;
+}
+
+.chatgpt-question {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.chatgpt-answer {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+}
+.chatgpt-avatar img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.chatgpt-reply .cz-button {
+  margin: 0 0 6px;
+}
+.chatgpt-time {
+  display: block;
+  font-size: 10px;
+  opacity: 0.55;
+}
