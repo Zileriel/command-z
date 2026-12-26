@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LuCircleX, LuTrash2 } from "react-icons/lu";
+import { LuCircleX, LuLoaderCircle, LuTrash2 } from "react-icons/lu";
 import { FooterHint, PageFooter } from "../../../addon-sdk/src/ui.tsx";
 import type { AppInfo, Context } from "../../sdk/index.ts";
 
@@ -13,6 +13,11 @@ export function SearchAppsPage({
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [selected, setSelected] = useState(0);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState<{
+    id: string;
+    action: "terminate" | "uninstall";
+  } | null>(null);
+  const busyRef = useRef(false);
   const selectedRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -68,27 +73,27 @@ export function SearchAppsPage({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [filtered.length, selectedApp?.id, context.host]);
 
-  async function terminate() {
-    if (!selectedApp) return;
+  async function runAction(action: "terminate" | "uninstall") {
+    if (!selectedApp || busyRef.current) return;
+
+    const id = selectedApp.id;
+    busyRef.current = true;
+    setBusy({ id, action });
     setError("");
 
     try {
-      await context.host.apps.terminate(selectedApp.id);
-      await context.host.apps.refresh();
+      await context.host.apps[action](id);
     } catch (reason) {
-      setError(String(reason));
-    }
-  }
-
-  async function uninstall() {
-    if (!selectedApp) return;
-    setError("");
-
-    try {
-      await context.host.apps.uninstall(selectedApp.id);
-      await context.host.apps.refresh();
-    } catch (reason) {
-      setError(String(reason));
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      try {
+        await context.host.apps.refresh();
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : String(reason));
+      } finally {
+        busyRef.current = false;
+        setBusy(null);
+      }
     }
   }
 
@@ -103,8 +108,19 @@ export function SearchAppsPage({
         {selectedApp && (
           <div className="apps-footer-actions">
             {selectedApp.running && selectedApp.terminable && (
-              <button type="button" onClick={() => void terminate()}>
-                <LuCircleX />
+              <button
+                type="button"
+                disabled={!!busy}
+                aria-busy={
+                  busy?.id === selectedApp.id && busy.action === "terminate"
+                }
+                onClick={() => void runAction("terminate")}
+              >
+                {busy?.id === selectedApp.id && busy.action === "terminate" ? (
+                  <LuLoaderCircle className="apps-action-spinner" />
+                ) : (
+                  <LuCircleX />
+                )}
                 Terminate
               </button>
             )}
@@ -112,9 +128,17 @@ export function SearchAppsPage({
               <button
                 type="button"
                 className="destructive"
-                onClick={() => void uninstall()}
+                disabled={!!busy}
+                aria-busy={
+                  busy?.id === selectedApp.id && busy.action === "uninstall"
+                }
+                onClick={() => void runAction("uninstall")}
               >
-                <LuTrash2 />
+                {busy?.id === selectedApp.id && busy.action === "uninstall" ? (
+                  <LuLoaderCircle className="apps-action-spinner" />
+                ) : (
+                  <LuTrash2 />
+                )}
                 Uninstall
               </button>
             )}

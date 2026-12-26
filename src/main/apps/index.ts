@@ -5,6 +5,11 @@ import path from "node:path";
 import { promisify } from "node:util";
 import type { AppInfo } from "../../sdk/";
 import {
+  managedEntries,
+  runWindowsUninstaller,
+  type Command,
+} from "./managed.ts";
+import {
   parseDesktop,
   parsePs,
   parseTasklist,
@@ -21,20 +26,27 @@ interface Entry {
   iconSource?: string;
   target?: string;
   steamId?: string;
+  launchCommand?: Command;
+  uninstallCommand?: Command;
+  uninstallLine?: string;
+  uninstallable?: boolean;
   owns?: (proc: Proc) => boolean;
 }
 
 async function steamEntries(): Promise<Entry[]> {
-  if (platform !== "win32") return [];
+  const steam =
+    platform === "win32"
+      ? (
+          await exec("powershell.exe", [
+            "-NoProfile",
+            "-Command",
+            "(Get-ItemProperty 'HKCU:\\Software\\Valve\\Steam' -ErrorAction SilentlyContinue).SteamPath",
+          ]).catch(() => ({ stdout: "" }))
+        ).stdout.trim()
+      : platform === "darwin"
+        ? path.join(app.getPath("home"), "Library/Application Support/Steam")
+        : path.join(app.getPath("home"), ".local/share/Steam");
 
-  const script =
-    "(Get-ItemProperty 'HKCU:\\Software\\Valve\\Steam' -ErrorAction SilentlyContinue).SteamPath";
-  const { stdout } = await exec("powershell.exe", [
-    "-NoProfile",
-    "-Command",
-    script,
-  ]);
-  const steam = stdout.trim();
   if (!steam) return [];
 
   const libraryFile = await readFile(
@@ -66,7 +78,9 @@ async function steamEntries(): Promise<Entry[]> {
       if (!id || !name || !installDir) continue;
 
       const folder = path.join(dir, "common", installDir);
-      const executables = await find(folder, ".exe");
+      const executables =
+        platform === "win32" ? await find(folder, ".exe") : [];
+
       const executable =
         executables.find(
           (f) => path.basename(f, ".exe").toLowerCase() === name.toLowerCase(),
@@ -76,12 +90,19 @@ async function steamEntries(): Promise<Entry[]> {
         name,
         file: "steam:" + id,
         steamId: id,
+        uninstallable: true,
+        target: executable,
         iconSource: executable,
-        owns: executable
-          ? (p) =>
-              path.basename(p.command).toLowerCase() ===
-              path.basename(executable).toLowerCase()
-          : undefined,
+        owns:
+          platform === "win32" && executable
+            ? (p) =>
+                path.basename(p.command).toLowerCase() ===
+                path.basename(executable).toLowerCase()
+            : platform !== "win32"
+              ? (p) =>
+                  p.command.startsWith(folder + path.sep) ||
+                  p.command.startsWith(`"${folder}${path.sep}`)
+              : undefined,
       });
     }
   }
@@ -116,7 +137,7 @@ async function find(dir: string, extension: string): Promise<string[]> {
   const nested = await Promise.all(
     entries.map(async (e) => {
       const file = path.join(dir, e.name);
-      if (e.name.endsWith(extension)) return [file];
+      if (e.name.toLowerCase().endsWith(extension)) return [file];
       return e.isDirectory() ? find(file, extension) : [];
     }),
   );
@@ -145,6 +166,10 @@ async function read(file: string): Promise<Entry | null> {
     return {
       name: path.basename(file, ".app"),
       file,
+      uninstallable: [
+        "/Applications",
+        path.join(app.getPath("home"), "Applications"),
+      ].includes(path.dirname(file)),
       owns: (p) => p.command.startsWith(prefix),
     };
   }
@@ -209,10 +234,53 @@ export function createAppManager() {
     const found = [
       ...(await Promise.all(files.map(read))),
       ...(await steamEntries().catch(() => [])),
+      ...(await managedEntries(platform)),
     ].filter((e): e is Entry => !!e);
+
     const unique = new Map<string, Entry>();
-    for (const entry of found)
-      if (!unique.has(entry.name)) unique.set(entry.name, entry);
+
+    const normalize = (name: string) =>
+      name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+    for (const entry of found) {
+      const target = entry.target?.toLowerCase();
+
+      const existing = [...unique.values()].find(
+        (candidate) =>
+          (target && candidate.target?.toLowerCase() === target) ||
+          normalize(candidate.name) === normalize(entry.name),
+      );
+
+      if (!existing) {
+        if (
+          !entry.file.startsWith("managed:") ||
+          entry.target ||
+          entry.launchCommand
+        ) {
+          unique.set(entry.file, entry);
+        }
+
+        continue;
+      }
+
+      if (
+        entry.steamId ||
+        entry.uninstallCommand ||
+        entry.uninstallLine ||
+        entry.uninstallable
+      ) {
+        existing.steamId = entry.steamId ?? existing.steamId;
+        existing.uninstallCommand =
+          entry.uninstallCommand ?? existing.uninstallCommand;
+        existing.uninstallLine = entry.uninstallLine ?? existing.uninstallLine;
+        existing.uninstallable = true;
+        existing.launchCommand = existing.launchCommand ?? entry.launchCommand;
+        existing.target = existing.target ?? entry.target;
+        existing.iconSource = existing.iconSource ?? entry.iconSource;
+        existing.owns = existing.owns ?? entry.owns;
+      }
+    }
+
     entries = new Map([...unique.values()].map((e) => [e.file, e]));
     const running = await processes().catch(() => []);
     return Promise.all(
@@ -236,7 +304,7 @@ export function createAppManager() {
           icon: icons.get(e.file),
           running: !!e.owns && running.some(e.owns),
           terminable: !!e.owns,
-          uninstallable: platform === "win32" || !!e.steamId,
+          uninstallable: !!e.uninstallable,
         };
       }),
     );
@@ -248,6 +316,29 @@ export function createAppManager() {
 
     if (entry.steamId) {
       await shell.openExternal("steam://run/" + entry.steamId);
+      return;
+    }
+
+    if (entry.launchCommand) {
+      const [command, ...args] = entry.launchCommand;
+
+      spawn(command, args, {
+        detached: true,
+        stdio: "ignore",
+      })
+        .on("error", (error) => console.error(error))
+        .unref();
+
+      return;
+    }
+
+    if (
+      platform === "win32" &&
+      entry.file.startsWith("managed:") &&
+      entry.target
+    ) {
+      const error = await shell.openPath(entry.target);
+      if (error) throw new Error(error);
       return;
     }
 
@@ -306,15 +397,23 @@ export function createAppManager() {
       return;
     }
 
-    if (platform !== "win32") {
-      throw new Error("Uninstall unavailable");
+    if (entry.uninstallCommand) {
+      const [command, ...args] = entry.uninstallCommand;
+      await exec(command, args, { windowsHide: true });
+      return;
     }
 
-    await exec(
-      "winget",
-      ["uninstall", "--name", entry.name, "--exact", "--interactive"],
-      { windowsHide: true },
-    );
+    if (platform === "win32" && entry.uninstallLine) {
+      await runWindowsUninstaller(entry.uninstallLine);
+      return;
+    }
+
+    if (platform === "darwin" && entry.uninstallable) {
+      await shell.trashItem(entry.file);
+      return;
+    }
+
+    throw new Error("No supported uninstaller for this application");
   };
 
   return { list, launch, launchAdmin, terminate, uninstall };
