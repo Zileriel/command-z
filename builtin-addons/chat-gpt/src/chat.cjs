@@ -248,7 +248,7 @@ function describe({ rawItem }) {
     );
   }
   const { command, cwd } = JSON.parse(rawItem.arguments);
-  return `ChatGPT wants to run this in ${cwd || "your home folder"}:\n\n${command}`;
+  return command;
 }
 
 function consume(reply, event) {

@@ -279,15 +279,66 @@ export default function Page({
       ))}
 
       {chat.approval && (
-        <div className="chatgpt-approval" role="alert">
-          <strong>Approval required</strong>
+        <div
+          className="chatgpt-approval"
+          role="alert"
+          aria-label="Approval required"
+        >
+          <div className="chatgpt-approval-header">
+            <div className="chatgpt-approval-icon">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </div>
 
-          <pre>{chat.approval}</pre>
+            <div className="chatgpt-approval-heading">
+              <strong>Approval required</strong>
+              <span>ChatGPT is requesting permission</span>
+            </div>
+          </div>
 
-          <div className="chatgpt-approval-actions">
-            <Button onClick={() => void action("reject")}>Reject</Button>
+          <pre className="chatgpt-approval-content">{chat.approval}</pre>
 
-            <Button onClick={() => void action("approve")}>Approve</Button>
+          <div className="chatgpt-approval-footer">
+            <span>Review before allowing</span>
+
+            <div className="chatgpt-approval-actions">
+              <Button
+                className="chatgpt-approval-reject"
+                onClick={() => void action("reject")}
+              >
+                Reject
+              </Button>
+
+              <Button
+                className="chatgpt-approval-confirm"
+                onClick={() => void action("approve")}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
+                Approve
+              </Button>
+            </div>
           </div>
         </div>
       )}

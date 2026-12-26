@@ -91,22 +91,129 @@
 .chatgpt-approval {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid #d6a64b;
-  border-radius: 8px;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
   user-select: text;
 }
 
-.chatgpt-approval pre {
+.chatgpt-approval-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chatgpt-approval-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: #22a88a;
+  background: color-mix(in srgb, #22a88a 12%, transparent);
+}
+
+.chatgpt-approval-heading {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.chatgpt-approval-heading strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chatgpt-approval-heading > span {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.chatgpt-approval-badge {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.65;
+}
+
+.chatgpt-approval-content {
   margin: 0;
+  padding: 12px;
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, currentColor 7%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  font-family: Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: inherit;
+}
+
+.chatgpt-approval-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.chatgpt-approval-footer > span {
+  font-size: 11px;
+  opacity: 0.5;
 }
 
 .chatgpt-approval-actions {
   display: flex;
-  justify-content: flex-end;
   gap: 8px;
+}
+
+.chatgpt-approval-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
+}
+
+.chatgpt-approval-reject {
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  color: inherit;
+  background: transparent;
+}
+
+.chatgpt-approval-reject:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.chatgpt-approval-confirm {
+  border: 1px solid transparent;
+  color: white;
+  background: #16856f;
+}
+
+.chatgpt-approval-confirm:hover {
+  background: #13745f;
+}
+
+.chatgpt-approval-actions button:focus-visible {
+  outline: 2px solid #22a88a;
+  outline-offset: 2px;
 }
