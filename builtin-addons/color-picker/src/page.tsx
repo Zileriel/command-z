@@ -11,16 +11,6 @@ import {
 } from "command-z/ui";
 import "./style.css";
 
-interface EyeDropperResult {
-  sRGBHex: string;
-}
-
-interface EyeDropperInstance {
-  open(): Promise<EyeDropperResult>;
-}
-
-type EyeDropperConstructor = new () => EyeDropperInstance;
-
 function getRgb(color: string) {
   return [1, 3, 5].map((index) => parseInt(color.slice(index, index + 2), 16));
 }
@@ -84,30 +74,6 @@ export default function Page({ search, host }: AddonPageProps) {
     setError("");
   };
 
-  const pickFromScreen = async () => {
-    const EyeDropper = (
-      window as typeof window & {
-        EyeDropper?: EyeDropperConstructor;
-      }
-    ).EyeDropper;
-
-    if (!EyeDropper) {
-      setError("Screen color sampling is not supported by this runtime.");
-      return;
-    }
-
-    try {
-      const result = await new EyeDropper().open();
-      updateColor(result.sRGBHex.toLowerCase());
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        return;
-      }
-
-      setError("Could not sample a color from the screen.");
-    }
-  };
-
   useSubmit(search, () => host.copy(color));
 
   return (
@@ -136,8 +102,6 @@ export default function Page({ search, host }: AddonPageProps) {
             }}
           />
         </label>
-
-        <Button onClick={() => void pickFromScreen()}>Pick from screen</Button>
       </Row>
 
       {error && <div className="color-picker-error">{error}</div>}
