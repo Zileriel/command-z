@@ -12,7 +12,6 @@ export interface AddonManifest {
   icon?: string;
   main?: string;
   builtin?: boolean;
-  defaultInstalled?: boolean;
   enabled?: boolean;
 }
 

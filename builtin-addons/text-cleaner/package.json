@@ -6,6 +6,5 @@
   "description": "Normalize whitespace and clean text.",
   "category": "Text",
   "icon": "assets/icon.svg",
-  "main": "src/index.cjs",
-  "defaultInstalled": false
+  "main": "src/index.cjs"
 }

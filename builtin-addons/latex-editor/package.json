@@ -10,6 +10,5 @@
   "description": "Write and inspect LaTeX source.",
   "category": "Text",
   "icon": "assets/icon.svg",
-  "main": "src/index.cjs",
-  "defaultInstalled": false
+  "main": "src/index.cjs"
 }

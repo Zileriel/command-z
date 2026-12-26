@@ -6,6 +6,5 @@
   "description": "Remove repeated lines from text.",
   "category": "Text",
   "icon": "assets/icon.svg",
-  "main": "src/index.cjs",
-  "defaultInstalled": false
+  "main": "src/index.cjs"
 }

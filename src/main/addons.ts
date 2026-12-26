@@ -290,8 +290,6 @@ export function createAddonManager(
     }
   };
 
-  const migrationFile = path.join(directory, "addon-lifecycle-v2");
-
   const ensureBuiltins = async () => {
     if (ensureBuiltinsPromise) return ensureBuiltinsPromise;
 
@@ -313,33 +311,6 @@ export function createAddonManager(
           );
         }
       }
-
-      const migrated = await readFile(migrationFile, "utf8")
-        .then(() => true)
-        .catch(() => false);
-
-      if (migrated) return;
-
-      for (const { manifest } of catalog) {
-        const installedDir = path.join(root, manifest.name);
-        const existing = await readManifest(installedDir);
-
-        if (existing?.builtin && existing.enabled === false) {
-          await rm(installedDir, { recursive: true, force: true });
-        }
-      }
-
-      for (const { directory: source, manifest } of catalog) {
-        if (!manifest.defaultInstalled) continue;
-
-        const target = path.join(root, manifest.name);
-
-        if (!(await readManifest(target))) {
-          await install(source, { builtin: true, initialize: false });
-        }
-      }
-
-      await writeFile(migrationFile, "2", "utf8");
     })();
 
     try {

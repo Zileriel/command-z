@@ -6,6 +6,5 @@
   "description": "Count words, characters, lines, and paragraphs.",
   "category": "Text",
   "icon": "assets/icon.svg",
-  "main": "src/index.cjs",
-  "defaultInstalled": false
+  "main": "src/index.cjs"
 }

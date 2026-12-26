@@ -10,6 +10,5 @@
   "description": "Compare text and show additions and removals.",
   "category": "Tools",
   "icon": "assets/icon.svg",
-  "main": "src/index.cjs",
-  "defaultInstalled": false
+  "main": "src/index.cjs"
 }

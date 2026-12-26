@@ -7,6 +7,5 @@
   "description": "Quickly access your recent Visual Studio Code projects.",
   "category": "Developer Tools",
   "icon": "assets/icon.svg",
-  "main": "src/index.cjs",
-  "defaultInstalled": false
+  "main": "src/index.cjs"
 }

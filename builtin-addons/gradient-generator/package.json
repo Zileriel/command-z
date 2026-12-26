@@ -6,6 +6,5 @@
   "description": "Create CSS gradients.",
   "category": "Design",
   "icon": "assets/icon.svg",
-  "main": "src/index.cjs",
-  "defaultInstalled": false
+  "main": "src/index.cjs"
 }

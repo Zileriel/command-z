@@ -6,6 +6,5 @@
   "description": "Test regular expressions and inspect matches.",
   "category": "Tools",
   "icon": "assets/icon.svg",
-  "main": "src/index.cjs",
-  "defaultInstalled": false
+  "main": "src/index.cjs"
 }

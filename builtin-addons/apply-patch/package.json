@@ -10,6 +10,5 @@
   "description": "Apply standard and AI-generated patches to source code.",
   "category": "Developer Tools",
   "icon": "assets/icon.svg",
-  "main": "src/index.cjs",
-  "defaultInstalled": false
+  "main": "src/index.cjs"
 }
