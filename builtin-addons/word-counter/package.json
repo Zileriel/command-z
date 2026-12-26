@@ -2,7 +2,7 @@
   "name": "word-counter",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "Word Counter",
+  "displayName": "Word Counter",
   "description": "Count words, characters, lines, and paragraphs.",
   "category": "Text",
   "icon": "assets/icon.svg",

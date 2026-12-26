@@ -2,7 +2,7 @@
   "name": "unit-converter",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "Unit Converter",
+  "displayName": "Unit Converter",
   "description": "Convert common units.",
   "category": "Utilities",
   "icon": "assets/icon.svg",

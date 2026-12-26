@@ -6,7 +6,7 @@
   "dependencies": {
     "diff": "^8.0.2"
   },
-  "display": "Diff Checker",
+  "displayName": "Diff Checker",
   "description": "Compare text and show additions and removals.",
   "category": "Tools",
   "icon": "assets/icon.svg",

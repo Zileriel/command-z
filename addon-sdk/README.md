@@ -12,7 +12,7 @@ default export of the file referenced by `page`.
 ```json
 {
   "name": "hello",
-  "display": "Hello",
+  "displayName": "Hello",
   "version": "1.0.0",
   "main": "index.js",
   "page": "page.tsx",

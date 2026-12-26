@@ -43,7 +43,7 @@ export interface AddonCommandInfo {
   page?: string;
   fallback?: boolean;
   matchEmpty?: boolean;
-  hiddenOnHome?: boolean;
+  hidden?: boolean;
   canRun?: boolean;
   hasResolver?: boolean;
 }
@@ -51,7 +51,7 @@ export interface AddonCommandInfo {
 export interface AddonInfo {
   id: string;
   name: string;
-  display: string;
+  displayName: string;
   version: string;
   author?: string;
   enabled: boolean;
@@ -167,7 +167,7 @@ export interface Command {
   prefix?: string;
   fallback?: boolean;
   matchEmpty?: boolean;
-  hiddenOnHome?: boolean;
+  hidden?: boolean;
   match?: (input: string) => boolean;
   results: (input: string, context: Context) => Item[];
   page?: (input: string, context: Context) => ReactNode;

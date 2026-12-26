@@ -7,7 +7,7 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1"
   },
-  "display": "Markdown Editor",
+  "displayName": "Markdown Editor",
   "description": "Write and preview Markdown.",
   "category": "Text",
   "icon": "assets/icon.svg",

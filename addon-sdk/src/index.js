@@ -12,7 +12,7 @@ class Command {
     this.category = options.category;
     this.fallback = options.fallback ?? false;
     this.matchEmpty = options.matchEmpty ?? false;
-    this.hiddenOnHome = options.hiddenOnHome ?? false;
+    this.hidden = options.hidden ?? false;
     this.match = options.match;
     this.page = options.page;
     this.resolve = options.resolve;
@@ -29,7 +29,7 @@ class Command {
       category: this.category,
       fallback: this.fallback,
       matchEmpty: this.matchEmpty,
-      hiddenOnHome: this.hiddenOnHome,
+      hidden: this.hidden,
       hasResolver: Boolean(this.resolve),
       match:
         this.match instanceof RegExp

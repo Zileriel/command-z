@@ -6,7 +6,7 @@
   "dependencies": {
     "diff": "^8.0.2"
   },
-  "display": "Apply Patch",
+  "displayName": "Apply Patch",
   "description": "Apply standard and AI-generated patches to source code.",
   "category": "Developer Tools",
   "icon": "assets/icon.svg",

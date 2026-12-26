@@ -2,7 +2,7 @@
   "name": "case-converter",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "Case Converter",
+  "displayName": "Case Converter",
   "description": "Convert text between letter cases.",
   "category": "Text",
   "icon": "assets/icon.svg",

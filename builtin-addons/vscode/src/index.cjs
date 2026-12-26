@@ -102,7 +102,7 @@ addon.register(
     description: "Search recent Visual Studio Code projects.",
     category: "Developer Tools",
     fallback: true,
-    hiddenOnHome: true,
+    hidden: true,
     priority: 90,
     match: /\S/,
 

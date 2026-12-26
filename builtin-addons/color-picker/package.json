@@ -2,7 +2,7 @@
   "name": "color-picker",
   "version": "1.2.1",
   "author": "zileriel",
-  "display": "Color Picker",
+  "displayName": "Color Picker",
   "description": "Pick and convert colors.",
   "category": "Design",
   "icon": "assets/icon.svg",

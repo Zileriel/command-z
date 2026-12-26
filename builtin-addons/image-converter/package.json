@@ -2,7 +2,7 @@
   "name": "image-converter",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "Image Converter",
+  "displayName": "Image Converter",
   "description": "Convert between PNG, JPEG, WebP, and AVIF.",
   "category": "Images",
   "icon": "assets/icon.svg",

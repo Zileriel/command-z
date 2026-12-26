@@ -2,7 +2,7 @@
   "name": "gradient-generator",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "Gradient Generator",
+  "displayName": "Gradient Generator",
   "description": "Create CSS gradients.",
   "category": "Design",
   "icon": "assets/icon.svg",

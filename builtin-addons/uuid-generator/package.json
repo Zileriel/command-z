@@ -2,7 +2,7 @@
   "name": "uuid-generator",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "UUID Generator",
+  "displayName": "UUID Generator",
   "description": "Generate random UUID values.",
   "category": "Tools",
   "icon": "assets/icon.svg",

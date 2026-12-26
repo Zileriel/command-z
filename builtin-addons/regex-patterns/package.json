@@ -2,7 +2,7 @@
   "name": "regex-patterns",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "Regex Patterns",
+  "displayName": "Regex Patterns",
   "description": "Ready-made regex patterns.",
   "category": "Tools",
   "icon": "assets/icon.svg",

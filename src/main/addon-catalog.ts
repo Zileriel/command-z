@@ -5,7 +5,7 @@ import { app } from "electron";
 export interface AddonManifest {
   name: string;
   version: string;
-  display: string;
+  displayName: string;
   description?: string;
   author?: string;
   category?: string;
@@ -31,7 +31,7 @@ export async function readAddonManifest(directory: string) {
     if (
       !manifest.name ||
       !manifest.version ||
-      !manifest.display ||
+      !manifest.displayName ||
       !/^[a-z0-9][a-z0-9._-]*$/i.test(manifest.name)
     ) {
       return null;

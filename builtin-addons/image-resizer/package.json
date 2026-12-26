@@ -2,7 +2,7 @@
   "name": "image-resizer",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "Image Resizer",
+  "displayName": "Image Resizer",
   "description": "Resize images locally.",
   "category": "Images",
   "icon": "assets/icon.svg",

@@ -222,7 +222,13 @@ export function AddonsPage({ context, state, onStateChange }: Props) {
       : all.installed;
 
   const visible = source.filter((addon) =>
-    [addon.display, addon.description, addon.category, addon.id, addon.author]
+    [
+      addon.displayName,
+      addon.description,
+      addon.category,
+      addon.id,
+      addon.author,
+    ]
       .join(" ")
       .toLowerCase()
       .includes(search),
@@ -395,7 +401,7 @@ export function AddonsPage({ context, state, onStateChange }: Props) {
                     <ResultItem
                       key={addon.id}
                       icon={icon(addon)}
-                      title={addon.display}
+                      title={addon.displayName}
                       subtitle={addon.description}
                       onClick={() =>
                         updateState({

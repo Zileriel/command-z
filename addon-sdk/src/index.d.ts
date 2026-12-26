@@ -35,7 +35,7 @@ export interface CommandOptions {
   category?: string;
   fallback?: boolean;
   matchEmpty?: boolean;
-  hiddenOnHome?: boolean;
+  hidden?: boolean;
   match?: RegExp | string | ((input: string) => boolean);
   page?: string;
 
@@ -79,7 +79,7 @@ export declare class Addon {
 export interface AddonInfo {
   id: string;
   name: string;
-  display: string;
+  displayName: string;
   version: string;
   description?: string;
   category?: string;

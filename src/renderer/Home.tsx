@@ -72,7 +72,7 @@ export default function Home() {
     activePage?.type === "addon"
       ? activePage.name
       : detailId
-        ? (detailAddon?.display ?? "Addon")
+        ? (detailAddon?.displayName ?? "Addon")
         : activePage?.type === "addons"
           ? "Addons"
           : undefined;
@@ -325,7 +325,7 @@ export default function Home() {
   } else if (!query.trim()) {
     items = registry
       .resolve("")
-      .filter(({ command }) => !command.hiddenOnHome)
+      .filter(({ command }) => !command.hidden)
       .map(({ command }) => ({
         key: command.id,
         commandId: command.id,
@@ -339,11 +339,11 @@ export default function Home() {
         .filter((addon) => addon.enabled)
         .flatMap((addon) =>
           addon.commands
-            .filter((command) => !command.hiddenOnHome)
+            .filter((command) => !command.hidden)
             .map((command) => ({
               key: `addon:${addon.id}:${command.id}`,
               title: command.name,
-              subtitle: command.description ?? addon.display,
+              subtitle: command.description ?? addon.displayName,
               prefix: command.prefix,
               image: addon.icon,
               run: () =>
@@ -492,7 +492,7 @@ export default function Home() {
       const command =
         registry
           .resolve("")
-          .filter(({ command: registered }) => !registered.hiddenOnHome)
+          .filter(({ command: registered }) => !registered.hidden)
           .find(({ command: registered }) => registered.id === item.commandId)
           ?.command ??
         registry

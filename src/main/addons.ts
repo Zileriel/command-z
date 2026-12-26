@@ -373,8 +373,8 @@ export function createAddonManager(
 
       addons.push({
         id: manifest.name,
-        name: manifest.display,
-        display: manifest.display,
+        name: manifest.displayName,
+        displayName: manifest.displayName,
         version: manifest.version,
         author: manifest.author,
         enabled: manifest.enabled === true,
@@ -390,7 +390,7 @@ export function createAddonManager(
       });
     }
 
-    return addons.sort((a, b) => a.display.localeCompare(b.display));
+    return addons.sort((a, b) => a.displayName.localeCompare(b.displayName));
   };
 
   const install = async (
@@ -409,7 +409,9 @@ export function createAddonManager(
     const manifest = await readManifest(source);
 
     if (!manifest) {
-      throw new Error("package.json must include name, display, and version");
+      throw new Error(
+        "package.json must include name, displayName, and version",
+      );
     }
 
     if (!/^[a-z0-9][a-z0-9._-]*$/i.test(manifest.name)) {
@@ -420,7 +422,7 @@ export function createAddonManager(
 
     if (!options.replace && (await readManifest(target))) {
       throw new Error(
-        `${manifest.display} is already installed. Uninstall it first.`,
+        `${manifest.displayName} is already installed. Uninstall it first.`,
       );
     }
 
@@ -642,7 +644,7 @@ export function createAddonManager(
         const prefix = command.prefix?.trim();
 
         if (!text) {
-          if (command.hiddenOnHome) continue;
+          if (command.hidden) continue;
         } else if (prefix) {
           if (!text.startsWith(prefix)) continue;
         } else {
@@ -663,7 +665,7 @@ export function createAddonManager(
           commandId: command.id,
           key: `${addon.id}:${command.id}`,
           title: command.name,
-          subtitle: command.description ?? addon.display,
+          subtitle: command.description ?? addon.displayName,
           priority: command.priority ?? 82,
           prefix,
           page: command.page,
@@ -708,7 +710,7 @@ export function createAddonManager(
             addonId: addon.id,
             commandId: value.commandId ?? "addon",
             key: value.key ?? `${addon.id}:addon`,
-            title: value.title ?? addon.display,
+            title: value.title ?? addon.displayName,
             subtitle: value.subtitle ?? addon.description,
             image: value.image ?? addon.icon,
             page: value.page ?? command?.page,
@@ -772,7 +774,7 @@ export function createAddonManager(
         return {
           id: manifest.name,
           name: manifest.name,
-          display: manifest.display,
+          displayName: manifest.displayName,
           version: manifest.version,
           author: manifest.author,
           directory: source,

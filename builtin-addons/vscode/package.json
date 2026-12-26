@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.1",
   "author": "zileriel",
-  "display": "Visual Studio Code",
+  "displayName": "Visual Studio Code",
   "description": "Quickly access your recent Visual Studio Code projects.",
   "category": "Developer Tools",
   "icon": "assets/icon.svg",

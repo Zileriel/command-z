@@ -2,7 +2,7 @@
   "name": "html-to-pdf",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "HTML to PDF",
+  "displayName": "HTML to PDF",
   "description": "Render HTML and print it to PDF.",
   "category": "Design",
   "icon": "assets/icon.svg",

@@ -6,7 +6,7 @@
   "dependencies": {
     "katex": "^0.16.22"
   },
-  "display": "LaTeX Editor",
+  "displayName": "LaTeX Editor",
   "description": "Write and inspect LaTeX source.",
   "category": "Text",
   "icon": "assets/icon.svg",

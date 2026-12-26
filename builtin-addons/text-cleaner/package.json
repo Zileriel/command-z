@@ -2,7 +2,7 @@
   "name": "text-cleaner",
   "version": "1.2.0",
   "author": "zileriel",
-  "display": "Text Cleaner",
+  "displayName": "Text Cleaner",
   "description": "Normalize whitespace and clean text.",
   "category": "Text",
   "icon": "assets/icon.svg",
