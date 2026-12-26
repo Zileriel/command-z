@@ -482,6 +482,32 @@ ipcMain.handle(
   (_event, addonId: string, commandId: string, itemId: string, input: string) =>
     addons.execute(addonId, commandId, itemId, input),
 );
+ipcMain.on(
+  "addon-stream-start",
+  (
+    event,
+    streamId: string,
+    addonId: string,
+    commandId: string,
+    itemId: string,
+    input: string,
+  ) => {
+    void addons.startStream(
+      streamId,
+      addonId,
+      commandId,
+      itemId,
+      input,
+      (data) => {
+        if (!event.sender.isDestroyed())
+          event.sender.send("addon-stream-event", streamId, data);
+      },
+    );
+  },
+);
+ipcMain.on("addon-stream-cancel", (_event, streamId: string) =>
+  addons.cancelStream(streamId),
+);
 ipcMain.handle("addons-create-template", async () => {
   const result = await dialog.showOpenDialog(window, {
     title: "Choose addon template location",

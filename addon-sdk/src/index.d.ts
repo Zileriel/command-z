@@ -9,7 +9,14 @@ export interface AddonConfigOption {
   max?: number;
   step?: number;
   placeholder?: string;
+  secret?: boolean;
+  multiline?: boolean;
 }
+
+export type AddonStreamEvent =
+  | { type: "data"; data: unknown }
+  | { type: "done"; result?: unknown }
+  | { type: "error"; error: string };
 
 export interface AddonResultItem {
   key?: string;
@@ -49,6 +56,15 @@ export interface CommandOptions {
     itemId?: string;
     host: AddonHost;
     config: AddonConfig;
+  }): unknown | Promise<unknown>;
+
+  stream?(context: {
+    input: string;
+    itemId?: string;
+    host: AddonHost;
+    config: AddonConfig;
+    signal: AbortSignal;
+    emit(data: unknown): void;
   }): unknown | Promise<unknown>;
 }
 
@@ -117,6 +133,13 @@ export interface AddonPageHost extends AddonHost {
       itemId: string,
       input: string,
     ): Promise<unknown>;
+    stream(
+      addonId: string,
+      commandId: string,
+      itemId: string,
+      input: string,
+      onEvent: (event: AddonStreamEvent) => void,
+    ): () => void;
     getConfig(id: string): Promise<Record<string, unknown>>;
     setConfig(id: string, key: string, value: unknown): Promise<void>;
     createTemplate(): Promise<AddonInfo | null>;

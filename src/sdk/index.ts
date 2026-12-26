@@ -31,7 +31,14 @@ export interface AddonConfigOption {
   max?: number;
   step?: number;
   placeholder?: string;
+  secret?: boolean;
+  multiline?: boolean;
 }
+
+export type AddonStreamEvent =
+  | { type: "data"; data: unknown }
+  | { type: "done"; result?: unknown }
+  | { type: "error"; error: string };
 
 export interface AddonCommandInfo {
   id: string;
@@ -106,6 +113,13 @@ export interface Host {
       itemId: string,
       input: string,
     ) => Promise<unknown>;
+    stream: (
+      addonId: string,
+      commandId: string,
+      itemId: string,
+      input: string,
+      onEvent: (event: AddonStreamEvent) => void,
+    ) => () => void;
     catalog: () => Promise<AddonInfo[]>;
     createTemplate: () => Promise<AddonInfo | null>;
     onChanged: (listener: () => void) => () => void;

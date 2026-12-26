@@ -11,6 +11,7 @@ import {
   ResultList,
   Row,
   Select,
+  TextArea,
   Tabs,
   Toggle,
   PageFooter,
@@ -200,12 +201,22 @@ export function AddonsPage({ context, state, onStateChange }: Props) {
       <label className="addon-config-field">
         <span>{option.label}</span>
         {option.description && <small>{option.description}</small>}
-        <Input
-          value={String(value)}
-          placeholder={option.placeholder}
-          disabled={!!busy}
-          onChange={(event) => void updateConfig(option, event.target.value)}
-        />
+        {option.multiline ? (
+          <TextArea
+            value={String(value)}
+            placeholder={option.placeholder}
+            disabled={!!busy}
+            onChange={(event) => void updateConfig(option, event.target.value)}
+          />
+        ) : (
+          <Input
+            type={option.secret ? "password" : "text"}
+            value={String(value)}
+            placeholder={option.placeholder}
+            disabled={!!busy}
+            onChange={(event) => void updateConfig(option, event.target.value)}
+          />
+        )}
       </label>
     );
   };

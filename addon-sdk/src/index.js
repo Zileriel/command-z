@@ -17,6 +17,7 @@ class Command {
     this.page = options.page;
     this.resolve = options.resolve;
     this.execute = options.execute;
+    this.stream = options.stream;
   }
 
   toJSON() {
@@ -39,6 +40,7 @@ class Command {
             : undefined,
       page: this.page,
       canRun: Boolean(this.execute),
+      canStream: Boolean(this.stream),
     };
   }
 }
@@ -56,6 +58,7 @@ class Addon {
 
     this.pendingHostCalls = new Map();
     this.nextHostCall = 0;
+    this.streams = new Map();
 
     this.host = Object.freeze({
       copy: (text) => this.callHost("copy", text),
@@ -122,6 +125,8 @@ class Addon {
         max: definition.max,
         step: definition.step,
         placeholder: definition.placeholder,
+        secret: definition.secret,
+        multiline: definition.multiline,
       });
     }
 
@@ -155,8 +160,47 @@ class Addon {
     return this;
   }
 
+  async handleStream({ requestId, commandId, itemId, input }) {
+    const controller = new AbortController();
+    this.streams.set(requestId, controller);
+    const send = (event) =>
+      this.port.postMessage({ type: "stream-event", requestId, event });
+
+    try {
+      const command = this.commands.get(commandId);
+      if (!command?.stream) {
+        throw new Error(`Command cannot stream: ${commandId}`);
+      }
+      const result = await command.stream({
+        input,
+        itemId,
+        host: this.host,
+        config: this.config,
+        signal: controller.signal,
+        emit: (data) => {
+          if (!controller.signal.aborted) send({ type: "data", data });
+        },
+      });
+      send({ type: "done", result });
+    } catch (error) {
+      send({ type: "error", error: String(error?.message ?? error) });
+    } finally {
+      this.streams.delete(requestId);
+    }
+  }
+
   async handleMessage(message) {
     if (!message) return;
+
+    if (message.type === "stream-start") {
+      void this.handleStream(message);
+      return;
+    }
+
+    if (message.type === "stream-cancel") {
+      this.streams.get(message.requestId)?.abort();
+      return;
+    }
 
     if (message.type === "host-result") {
       const pending = this.pendingHostCalls.get(message.requestId);

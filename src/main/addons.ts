@@ -11,7 +11,7 @@ import path from "node:path";
 import { app, utilityProcess } from "electron";
 import { build } from "esbuild";
 import { discoverBuiltinAddons, readAddonManifest } from "./addon-catalog.ts";
-import type { AddonInfo, AddonResult } from "../sdk/index.ts";
+import type { AddonInfo, AddonResult, AddonStreamEvent } from "../sdk/index.ts";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
@@ -33,6 +33,12 @@ export function createAddonManager(
   const processes = new Map<string, ReturnType<typeof utilityProcess.fork>>();
   const readyProcesses = new Map<string, Promise<void>>();
   const pending = new Map<string, (value: unknown) => void>();
+  interface Stream {
+    child?: ReturnType<typeof utilityProcess.fork>;
+    send: (event: AddonStreamEvent) => void;
+  }
+  const streams = new Map<string, Stream>();
+  let configWrites: Promise<unknown> = Promise.resolve();
 
   const runtimeCommands = new Map<string, AddonInfo["commands"]>();
   const runtimeConfig = new Map<string, AddonInfo["config"]>();
@@ -87,9 +93,13 @@ export function createAddonManager(
       throw new Error(`Value out of range for addon config option: ${key}`);
     }
 
-    const values = await readConfig(id);
-    values[key] = value;
-    await writeConfig(id, values);
+    const save = configWrites.then(async () => {
+      const values = await readConfig(id);
+      values[key] = value;
+      await writeConfig(id, values);
+    });
+    configWrites = save.catch(() => {});
+    await save;
   };
 
   const getConfig = async (id: string) => {
@@ -170,7 +180,16 @@ export function createAddonManager(
         result?: unknown;
         commands?: AddonInfo["commands"];
         config?: AddonInfo["config"];
+        event?: AddonStreamEvent;
       }) => {
+        if (message.type === "stream-event") {
+          const stream = streams.get(message.requestId ?? "");
+          if (stream?.child !== child || !message.event) return;
+          if (message.event.type !== "data") streams.delete(message.requestId!);
+          stream.send(message.event);
+          return;
+        }
+
         if (message.type === "host-call") {
           const request = message as {
             type: "host-call";
@@ -259,6 +278,12 @@ export function createAddonManager(
       if (processes.get(id) === child) processes.delete(id);
       if (readyProcesses.get(id) === readyPromise) {
         readyProcesses.delete(id);
+      }
+
+      for (const [streamId, stream] of streams) {
+        if (stream.child !== child) continue;
+        streams.delete(streamId);
+        stream.send({ type: "error", error: "The addon stopped." });
       }
     });
 
@@ -732,6 +757,41 @@ export function createAddonManager(
     });
   };
 
+  const startStream = async (
+    streamId: string,
+    addonId: string,
+    commandId: string,
+    itemId: string,
+    input: string,
+    send: Stream["send"],
+  ) => {
+    const stream: Stream = { send };
+    streams.set(streamId, stream);
+    await readyProcesses.get(addonId);
+    if (streams.get(streamId) !== stream) return;
+
+    const child = processes.get(addonId);
+    if (!child) {
+      streams.delete(streamId);
+      send({ type: "error", error: "The addon is not running." });
+      return;
+    }
+    stream.child = child;
+    child.postMessage({
+      type: "stream-start",
+      requestId: streamId,
+      commandId,
+      itemId,
+      input,
+    });
+  };
+
+  const cancelStream = (streamId: string) => {
+    const stream = streams.get(streamId);
+    streams.delete(streamId);
+    stream?.child?.postMessage({ type: "stream-cancel", requestId: streamId });
+  };
+
   const catalog = async (): Promise<AddonInfo[]> => {
     await ensureBuiltins();
 
@@ -819,6 +879,8 @@ export function createAddonManager(
     readReadme,
     resolve,
     execute,
+    startStream,
+    cancelStream,
     catalog,
     createTemplate,
     dispose,

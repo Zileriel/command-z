@@ -82,4 +82,10 @@ Pages can import React libraries. Install their dependencies in the addon folder
 
 Shared components and the `useSubmit` and `useEditor` hooks are imported from `command-z/ui`. Their styles are included automatically.
 
+## Streaming
+
+Give a command a `stream({ input, itemId, config, host, signal, emit })` handler. A page subscribes with `host.addons.stream(addonId, commandId, itemId, input, onEvent)` and receives `data`, `done` and `error` events. Calling the returned function aborts `signal`.
+
+Config options also accept `secret` (masked input) and `multiline` (text area).
+
 Install the addon folder through Settings. Command-Z runs the addon entry script in an isolated utility process.

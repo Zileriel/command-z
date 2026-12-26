@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { ShellJob, AppInfo } from "../sdk/index.ts";
+import type { ShellJob, AppInfo, AddonStreamEvent } from "../sdk/index.ts";
 
 contextBridge.exposeInMainWorld("electronAPI", {
   addons: {
@@ -19,6 +19,35 @@ contextBridge.exposeInMainWorld("electronAPI", {
       input: string,
     ) =>
       ipcRenderer.invoke("addons-execute", addonId, commandId, itemId, input),
+    stream: (
+      addonId: string,
+      commandId: string,
+      itemId: string,
+      input: string,
+      onEvent: (event: AddonStreamEvent) => void,
+    ) => {
+      const streamId = crypto.randomUUID();
+      const handler = (_: unknown, id: string, event: AddonStreamEvent) => {
+        if (id !== streamId) return;
+        if (event.type !== "data") {
+          ipcRenderer.removeListener("addon-stream-event", handler);
+        }
+        onEvent(event);
+      };
+      ipcRenderer.on("addon-stream-event", handler);
+      ipcRenderer.send(
+        "addon-stream-start",
+        streamId,
+        addonId,
+        commandId,
+        itemId,
+        input,
+      );
+      return () => {
+        ipcRenderer.removeListener("addon-stream-event", handler);
+        ipcRenderer.send("addon-stream-cancel", streamId);
+      };
+    },
     catalog: () => ipcRenderer.invoke("addons-catalog"),
     createTemplate: () => ipcRenderer.invoke("addons-create-template"),
     onChanged: (listener: () => void) => {
