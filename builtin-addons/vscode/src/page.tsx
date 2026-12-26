@@ -183,10 +183,10 @@ export default function Page({
       setSelectedPath(filtered[nextIndex].path);
     }
 
-    document.addEventListener("keydown", handleKey, true);
+    window.addEventListener("keydown", handleKey, true);
 
     return () => {
-      document.removeEventListener("keydown", handleKey, true);
+      window.removeEventListener("keydown", handleKey, true);
     };
   }, [filtered, selected, busy]);
 

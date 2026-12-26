@@ -514,7 +514,15 @@ export default function Home() {
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
-    if (isScoped && event.key === "Enter" && !event.nativeEvent.isComposing) {
+    if (
+      isScoped &&
+      event.key === "Enter" &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing
+    ) {
       const handler = submitHandler.current;
 
       if (handler) {
@@ -535,7 +543,14 @@ export default function Home() {
       return;
     }
 
-    if (event.key === "Enter" && !isScoped) {
+    if (
+      event.key === "Enter" &&
+      !isScoped &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.shiftKey
+    ) {
       event.preventDefault();
       activateItem(selected);
     }

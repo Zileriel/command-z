@@ -190,12 +190,12 @@ function getExecutable(customExecutable) {
   return "code";
 }
 
-function run(executable, args) {
+function run(executable, args, { windowsHide = true } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(executable, args, {
       detached: true,
       stdio: "ignore",
-      windowsHide: true,
+      windowsHide,
       shell: false,
     });
 
@@ -217,17 +217,32 @@ async function openProject(projectPath, config, newWindow) {
 }
 
 async function revealProject(projectPath) {
+  const stat = await fs.promises.stat(projectPath);
+  const isDirectory = stat.isDirectory();
+
   if (process.platform === "win32") {
-    await run("explorer.exe", [`/select,${projectPath}`]);
+    const explorer = path.join(
+      process.env.SystemRoot || "C:\\Windows",
+      "explorer.exe",
+    );
+
+    if (isDirectory) {
+      await run(explorer, [projectPath], { windowsHide: false });
+    } else {
+      await run(explorer, [`/select,${projectPath}`], { windowsHide: false });
+    }
+
     return;
   }
 
   if (process.platform === "darwin") {
-    await run("open", ["-R", projectPath]);
+    await run("open", isDirectory ? [projectPath] : ["-R", projectPath]);
     return;
   }
 
-  await run("xdg-open", [path.dirname(projectPath)]);
+  await run("xdg-open", [
+    isDirectory ? projectPath : path.dirname(projectPath),
+  ]);
 }
 
 module.exports = {
