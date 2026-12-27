@@ -1,0 +1,10 @@
+{
+  "name": "postman",
+  "version": "1.0.0",
+  "author": "zileriel",
+  "displayName": "Postman",
+  "description": "Run requests from your Postman collections.",
+  "category": "Developer Tools",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs"
+}

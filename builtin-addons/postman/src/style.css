@@ -1,0 +1,13 @@
+.pm-page {
+  height: 330px;
+  overflow-y: auto;
+}
+.pm-page > * {
+  flex-shrink: 0;
+}
+.pm-input {
+  height: 70px;
+}
+.pm-url {
+  overflow-wrap: anywhere;
+}
