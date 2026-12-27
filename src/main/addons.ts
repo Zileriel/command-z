@@ -10,12 +10,28 @@ import {
 import path from "node:path";
 import { app, safeStorage, utilityProcess } from "electron";
 import { createSecrets } from "./secrets.ts";
-import { build } from "esbuild";
 import { discoverBuiltinAddons, readAddonManifest } from "./addon-catalog.ts";
 import type { AddonInfo, AddonResult, AddonStreamEvent } from "../sdk/index.ts";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
+
+let esbuildPromise: Promise<typeof import("esbuild")> | undefined;
+
+function getEsbuild() {
+  if (!esbuildPromise) {
+    if (app.isPackaged && process.platform === "win32") {
+      process.env.ESBUILD_BINARY_PATH = path.join(
+        process.resourcesPath,
+        "esbuild.exe",
+      );
+    }
+
+    esbuildPromise = import("esbuild");
+  }
+
+  return esbuildPromise;
+}
 
 const execFileAsync = promisify(execFile);
 
@@ -28,6 +44,18 @@ export function createAddonManager(
     notify(title: string, body: string): Promise<void>;
   },
 ) {
+  if (app.isPackaged && process.platform === "win32") {
+    process.env.ESBUILD_BINARY_PATH = path.join(
+      process.resourcesPath,
+      "app.asar.unpacked",
+      "node_modules",
+      "@esbuild",
+      `win32-${process.arch}`,
+      "bin",
+      "esbuild.exe",
+    );
+  }
+
   const root = path.join(directory, "addons");
   const sdkDirectory = app.isPackaged
     ? path.join(process.resourcesPath, "addon-sdk")
@@ -601,7 +629,9 @@ export function createAddonManager(
       throw new Error(`Addon page not found: ${id}/${file}`);
     }
     try {
-      const compiled = await build({
+      const esbuild = await getEsbuild();
+
+      const compiled = await esbuild.build({
         absWorkingDir: dir,
         entryPoints: [path.join(dir, file)],
         bundle: true,

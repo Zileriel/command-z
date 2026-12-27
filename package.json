@@ -1,7 +1,7 @@
 {
   "name": "command-z",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "dist/main/main.cjs",
   "type": "module",
   "scripts": {
@@ -44,6 +44,10 @@
       {
         "from": "examples",
         "to": "examples"
+      },
+      {
+        "from": "node_modules/@esbuild/win32-x64/esbuild.exe",
+        "to": "esbuild.exe"
       }
     ],
     "win": {
