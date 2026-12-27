@@ -12,7 +12,53 @@
     "lint": "tsc -b --pretty false",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "rebuild:native": "electron-rebuild -f -w uiohook-napi",
-    "postinstall": "electron-rebuild -f -w uiohook-napi"
+    "postinstall": "electron-rebuild -f -w uiohook-napi",
+    "dist": "npm run build && electron-builder",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:portable": "npm run build && electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.zileriel.commandz",
+    "productName": "Command Z",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/**/*.node",
+      "node_modules/uiohook-napi/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "builtin-addons",
+        "to": "builtin-addons"
+      },
+      {
+        "from": "addon-sdk",
+        "to": "addon-sdk"
+      },
+      {
+        "from": "examples",
+        "to": "examples"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Command Z"
+    }
   },
   "dependencies": {
     "diff": "^8.0.2",
@@ -34,6 +80,7 @@
     "concurrently": "^9.2.1",
     "cross-env": "^10.1.0",
     "electron": "^39.2.7",
+    "electron-builder": "^26.18.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.0",
     "wait-on": "^9.0.3"
