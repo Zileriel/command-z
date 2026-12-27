@@ -9,7 +9,7 @@
 - [x] Pomodoro
 - [ ] Translator
 - [ ] System Monitor
-- [ ] Environment Variables
+- [x] Environment Variables
 - [ ] Spotify
 - [ ] Youtube Music
 - [ ] Font Awesome

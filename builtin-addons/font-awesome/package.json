@@ -1,0 +1,16 @@
+{
+  "name": "font-awesome",
+  "private": true,
+  "version": "1.0.0",
+  "author": "zileriel",
+  "displayName": "Font Awesome",
+  "description": "Search, preview and copy Font Awesome icons in multiple formats.",
+  "category": "Developer Tools",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs",
+  "dependencies": {
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@fortawesome/free-regular-svg-icons": "^7.3.1",
+    "@fortawesome/free-brands-svg-icons": "^7.3.1"
+  }
+}
