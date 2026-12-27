@@ -6,18 +6,25 @@ const { fab } = require("@fortawesome/free-brands-svg-icons");
 
 const addon = new Addon();
 
-const icons = [fas, far, fab]
-  .flatMap((pack) => Object.values(pack))
-  .map((icon) => ({
-    id: `${icon.prefix}:${icon.iconName}`,
-    name: icon.iconName,
-    prefix: icon.prefix,
-    width: icon.icon[0],
-    height: icon.icon[1],
-    unicode: icon.icon[3],
-    paths: icon.icon[4],
-  }))
-  .sort((a, b) => a.name.localeCompare(b.name));
+const icons = [
+  ...new Map(
+    [fas, far, fab]
+      .flatMap((pack) => Object.values(pack))
+      .filter((icon) => icon?.prefix && icon?.iconName && icon?.icon)
+      .map((icon) => [
+        `${icon.prefix}:${icon.iconName}`,
+        {
+          id: `${icon.prefix}:${icon.iconName}`,
+          name: icon.iconName,
+          prefix: icon.prefix,
+          width: icon.icon[0],
+          height: icon.icon[1],
+          unicode: icon.icon[3],
+          paths: icon.icon[4],
+        },
+      ]),
+  ).values(),
+].sort((a, b) => a.name.localeCompare(b.name));
 
 const iconsById = new Map(icons.map((icon) => [icon.id, icon]));
 
@@ -61,6 +68,32 @@ function formatIcon(icon, format) {
     default:
       throw new Error(`Unknown format: ${format}`);
   }
+}
+
+function getUniqueIcons(packages) {
+  const icons = new Map();
+
+  for (const pack of packages) {
+    for (const icon of Object.values(pack)) {
+      if (
+        !icon ||
+        typeof icon !== "object" ||
+        !icon.prefix ||
+        !icon.iconName ||
+        !icon.icon
+      ) {
+        continue;
+      }
+
+      const id = `${icon.prefix}:${icon.iconName}`;
+
+      if (!icons.has(id)) {
+        icons.set(id, icon);
+      }
+    }
+  }
+
+  return [...icons.values()];
 }
 
 addon.config.register([

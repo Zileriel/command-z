@@ -8,8 +8,6 @@ import {
   FooterHint,
   LoadingState,
   PageFooter,
-  ResultItem,
-  ResultList,
   Tabs,
   useSubmit,
 } from "command-z/ui";
@@ -113,6 +111,7 @@ export default function Page({
   const [maxResults, setMaxResults] = useState(100);
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -163,10 +162,16 @@ export default function Page({
     };
   }, []);
 
+  useEffect(() => {
+    if (gridRef.current) {
+      gridRef.current.scrollTop = 0;
+    }
+  }, [style, search.value]);
+
   const filtered = useMemo(() => {
     const query = search.value.trim().toLowerCase();
 
-    return icons
+    const results = icons
       .filter((icon) => style === "All" || styles[icon.prefix] === style)
       .map((icon) => ({
         icon,
@@ -174,12 +179,34 @@ export default function Page({
       }))
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score)
-      .slice(0, maxResults)
       .map((entry) => entry.icon);
+
+    return query ? results.slice(0, maxResults) : results;
   }, [icons, search.value, style, maxResults]);
 
   const selected =
     filtered.find((icon) => icon.id === selectedId) ?? filtered[0];
+
+  useEffect(() => {
+    const grid = gridRef.current;
+
+    if (!grid || !selected) return;
+
+    const item = grid.querySelector<HTMLElement>(
+      `[data-icon-id="${CSS.escape(selected.id)}"]`,
+    );
+
+    if (!item) return;
+
+    const gridRect = grid.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+
+    if (itemRect.top < gridRect.top) {
+      grid.scrollTop -= gridRect.top - itemRect.top;
+    } else if (itemRect.bottom > gridRect.bottom) {
+      grid.scrollTop += itemRect.bottom - gridRect.bottom;
+    }
+  }, [selected?.id]);
 
   async function copy(format: Format) {
     if (!selected || busy) return;
@@ -244,7 +271,9 @@ export default function Page({
         return;
       }
 
-      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
+      if (
+        !["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(event.key)
+      ) {
         return;
       }
 
@@ -253,11 +282,25 @@ export default function Page({
       event.preventDefault();
       event.stopImmediatePropagation();
 
+      const grid = gridRef.current?.querySelector<HTMLElement>(".fa-grid");
+
+      const columns = grid
+        ? getComputedStyle(grid).gridTemplateColumns.split(" ").length
+        : 1;
+
       const index = filtered.findIndex((icon) => icon.id === selected?.id);
 
-      const direction = event.key === "ArrowDown" ? 1 : -1;
+      const direction: Record<string, number> = {
+        ArrowDown: columns,
+        ArrowUp: -columns,
+        ArrowRight: 1,
+        ArrowLeft: -1,
+      };
 
-      const next = (index + direction + filtered.length) % filtered.length;
+      const next = Math.max(
+        0,
+        Math.min(filtered.length - 1, index + direction[event.key]),
+      );
 
       setSelectedId(filtered[next].id);
     }
@@ -284,29 +327,36 @@ export default function Page({
       />
 
       <div className="fa-layout">
-        {!filtered.length ? (
-          <EmptyState>No matching icons.</EmptyState>
-        ) : (
-          <ResultList className="fa-results">
-            {filtered.map((icon) => (
-              <ResultItem
-                key={icon.id}
-                selected={selected?.id === icon.id}
-                title={icon.name}
-                subtitle={styles[icon.prefix]}
-                icon={
-                  <span className="fa-result-icon">
-                    <IconPreview icon={icon} />
-                  </span>
-                }
-                onClick={() => {
-                  setSelectedId(icon.id);
-                  void copy(defaultFormat);
-                }}
-              />
-            ))}
-          </ResultList>
-        )}
+        <div ref={gridRef} className="fa-results">
+          {!filtered.length ? (
+            <EmptyState>No matching icons.</EmptyState>
+          ) : (
+            <div className="fa-grid">
+              {filtered.map((icon) => (
+                <button
+                  key={icon.id}
+                  type="button"
+                  data-icon-id={icon.id}
+                  className={
+                    selected?.id === icon.id
+                      ? "fa-grid-item fa-grid-item-selected"
+                      : "fa-grid-item"
+                  }
+                  title={`${icon.name} · ${styles[icon.prefix]}`}
+                  aria-label={`${icon.name}, ${styles[icon.prefix]}`}
+                  onClick={() => {
+                    setSelectedId(icon.id);
+                  }}
+                  onDoubleClick={() => {
+                    void copy(defaultFormat);
+                  }}
+                >
+                  <IconPreview icon={icon} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         {selected && (
           <aside className="fa-preview">
