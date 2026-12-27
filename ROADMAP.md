@@ -4,7 +4,7 @@
 
 - [x] Github
 - [x] Postman
-- [ ] Notes
+- [x] Notes
 - [x] Pomodoro
 - [ ] Translator
 - [ ] System Monitor

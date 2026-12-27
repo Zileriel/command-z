@@ -1,7 +1,7 @@
 {
   "name": "notes",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.8",
   "author": "zileriel",
   "displayName": "Notes",
   "description": "Create, search and manage local notes.",

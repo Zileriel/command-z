@@ -47,7 +47,6 @@ export default function Page({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const notesRef = useRef(notes);
   const selectedRef = useRef(selectedId);
@@ -68,7 +67,6 @@ export default function Page({
   const select = useCallback((id: string) => {
     selectedRef.current = id;
     setSelectedId(id);
-    setConfirmDelete(false);
   }, []);
 
   const execute = useCallback(
@@ -268,11 +266,6 @@ export default function Page({
   async function remove() {
     if (!selected) return;
 
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
-
     try {
       await flush();
 
@@ -339,13 +332,6 @@ export default function Page({
         }
       }
 
-      if (event.key === "Escape" && confirmDelete) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        setConfirmDelete(false);
-        return;
-      }
-
       if (
         event.target instanceof HTMLTextAreaElement ||
         event.target instanceof HTMLInputElement
@@ -377,7 +363,7 @@ export default function Page({
     return () => {
       window.removeEventListener("keydown", handleKey, true);
     };
-  }, [filtered, selected, confirmDelete, select, flush]);
+  }, [filtered, selected, select, flush]);
 
   function formatDate(timestamp: number) {
     return new Intl.DateTimeFormat(undefined, {
@@ -396,7 +382,7 @@ export default function Page({
     <div className="cz-page notes-page">
       {error && <ErrorMessage>{error}</ErrorMessage>}
 
-      <div className="notes-layout">
+      <div className={`notes-layout${!selected ? " notes-layout-empty" : ""}`}>
         <section className="notes-sidebar">
           <header className="notes-sidebar-header">
             <strong>Notes</strong>
@@ -435,12 +421,16 @@ export default function Page({
                   <span className="notes-item-title">
                     {note.pinned && (
                       <span title="Pinned">
-                        <svg viewBox="0 0 384 512" fill="currentColor">
-                          <path
-                            fill="currentColor"
-                            d="M32 32C32 14.3 46.3 0 64 0L320 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-29.5 0 10.3 134.1c37.1 21.2 65.8 56.4 78.2 99.7l3.8 13.4c2.8 9.7 .8 20-5.2 28.1S362 352 352 352L32 352c-10 0-19.5-4.7-25.5-12.7s-8-18.4-5.2-28.1L5 297.8c12.4-43.3 41-78.5 78.2-99.7L93.5 64 64 64C46.3 64 32 49.7 32 32zM160 400l64 0 0 112c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-112z"
-                          />
-                        </svg>
+                        {note.pinned && (
+                          <svg
+                            className="notes-item-pin"
+                            viewBox="0 0 384 512"
+                            aria-label="Pinned"
+                            role="img"
+                          >
+                            <path d="M32 32C32 14.3 46.3 0 64 0L320 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-29.5 0 10.3 134.1c37.1 21.2 65.8 56.4 78.2 99.7l3.8 13.4c2.8 9.7 .8 20-5.2 28.1S362 352 352 352L32 352c-10 0-19.5-4.7-25.5-12.7s-8-18.4-5.2-28.1L5 297.8c12.4-43.3 41-78.5 78.2-99.7L93.5 64 64 64C46.3 64 32 49.7 32 32zM160 400l64 0 0 112c0 17.7-14.3 32-32 32s-32-14.3-32-32l0-112z" />
+                          </svg>
+                        )}
                       </span>
                     )}
 
@@ -460,8 +450,8 @@ export default function Page({
           </div>
         </section>
 
-        <section className="notes-editor">
-          {selected ? (
+        {selected && (
+          <section className="notes-editor">
             <>
               <header className="notes-editor-header">
                 <span>
@@ -511,24 +501,6 @@ export default function Page({
                 </div>
               </header>
 
-              {confirmDelete && (
-                <div className="notes-confirm">
-                  <span>Delete this note permanently?</span>
-
-                  <button type="button" onClick={() => setConfirmDelete(false)}>
-                    Cancel
-                  </button>
-
-                  <button
-                    type="button"
-                    className="notes-danger"
-                    onClick={() => void remove()}
-                  >
-                    Delete
-                  </button>
-                </div>
-              )}
-
               <input
                 ref={titleRef}
                 className="notes-title-input"
@@ -555,22 +527,8 @@ export default function Page({
                 }
               />
             </>
-          ) : (
-            <div className="notes-empty-editor">
-              <strong>
-                {search.value ? "No matching notes" : "Create your first note"}
-              </strong>
-
-              <span>
-                Capture ideas, tasks and reminders without leaving Command-Z.
-              </span>
-
-              <button type="button" onClick={() => void create()}>
-                Create note
-              </button>
-            </div>
-          )}
-        </section>
+          </section>
+        )}
       </div>
 
       <PageFooter target={footer}>
