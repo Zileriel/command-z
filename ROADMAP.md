@@ -3,7 +3,7 @@
 ## Addons to implement
 
 - [x] Github
-- [ ] Postman
+- [x] Postman
 - [ ] Clipboard History
 - [ ] Notes
 - [x] Pomodoro

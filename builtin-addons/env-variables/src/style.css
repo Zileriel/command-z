@@ -1,0 +1,11 @@
+.env-page {
+  height: 330px;
+  overflow-y: auto;
+}
+.env-page > * {
+  flex-shrink: 0;
+}
+.env-page .cz-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

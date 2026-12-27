@@ -1,0 +1,10 @@
+{
+  "name": "env-variables",
+  "version": "1.0.0",
+  "author": "zileriel",
+  "displayName": "Environment Variables",
+  "description": "View, copy and edit environment variables.",
+  "category": "Developer Tools",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs"
+}
