@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useLayoutEffect,
+} from "react";
 
 import type { AddonPageProps } from "command-z";
 
@@ -187,7 +193,7 @@ export default function Page({
   const selected =
     filtered.find((icon) => icon.id === selectedId) ?? filtered[0];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const grid = gridRef.current;
 
     if (!grid || !selected) return;
@@ -201,10 +207,13 @@ export default function Page({
     const gridRect = grid.getBoundingClientRect();
     const itemRect = item.getBoundingClientRect();
 
-    if (itemRect.top < gridRect.top) {
-      grid.scrollTop -= gridRect.top - itemRect.top;
-    } else if (itemRect.bottom > gridRect.bottom) {
-      grid.scrollTop += itemRect.bottom - gridRect.bottom;
+    const top = gridRect.top + grid.clientTop;
+    const bottom = top + grid.clientHeight;
+
+    if (itemRect.top < top) {
+      grid.scrollTop -= top - itemRect.top;
+    } else if (itemRect.bottom > bottom) {
+      grid.scrollTop += itemRect.bottom - bottom;
     }
   }, [selected?.id]);
 
@@ -361,7 +370,7 @@ export default function Page({
         {selected && (
           <aside className="fa-preview">
             <div className="fa-preview-header">
-              <span>Preview</span>
+              <span>{selected.name}</span>
 
               <span className="fa-style">{styles[selected.prefix]}</span>
             </div>
