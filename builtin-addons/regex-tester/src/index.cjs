@@ -8,7 +8,7 @@ addon.register(
     name: "Regex Tester",
     description: "Test regular expressions",
     priority: 82,
-    category: "Tools",
+    category: "Developer Tools",
     match: "^(regex|regexp|regex tester|regular expression tester)$",
     page: "src/page.tsx",
   }),

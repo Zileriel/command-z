@@ -8,7 +8,7 @@ addon.register(
     name: "JSON Formatter",
     description: "Format and validate JSON",
     priority: 82,
-    category: "Tools",
+    category: "Developer Tools",
     match: "\\b(format )?json\\b",
     page: "src/page.tsx",
   }),

@@ -4,7 +4,7 @@
   "author": "zileriel",
   "displayName": "UUID Generator",
   "description": "Generate random UUID values.",
-  "category": "Tools",
+  "category": "Developer Tools",
   "icon": "assets/icon.svg",
   "main": "src/index.cjs"
 }

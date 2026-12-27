@@ -8,7 +8,7 @@ addon.register(
     name: "Diff Checker",
     description: "Compare two text blocks",
     priority: 82,
-    category: "Tools",
+    category: "Developer Tools",
     match: "\\b(diff|compare)\\b",
     page: "src/page.tsx",
   }),

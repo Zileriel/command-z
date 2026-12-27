@@ -8,7 +8,7 @@ addon.register(
     name: "UUID Generator",
     description: "Generate a UUID",
     priority: 82,
-    category: "Tools",
+    category: "Developer Tools",
     match: "\\b(uuid|guid)\\b",
     page: "src/page.tsx",
   }),

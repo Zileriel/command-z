@@ -8,7 +8,7 @@ addon.register(
     name: "Regex Patterns",
     description: "Use common regex patterns",
     priority: 82,
-    category: "Tools",
+    category: "Developer Tools",
     match: "\\bregex patterns?\\b|^patterns$",
     page: "src/page.tsx",
   }),

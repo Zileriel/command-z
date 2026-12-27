@@ -4,7 +4,7 @@
   "author": "zileriel",
   "displayName": "Regex Tester",
   "description": "Test regular expressions and inspect matches.",
-  "category": "Tools",
+  "category": "Developer Tools",
   "icon": "assets/icon.svg",
   "main": "src/index.cjs"
 }
