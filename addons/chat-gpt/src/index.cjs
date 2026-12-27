@@ -1,4 +1,4 @@
-const { Addon, Command } = require("command-z");
+const { Addon, Command } = require("@zileriel/command-z");
 const chat = require("./chat.cjs");
 
 const addon = new Addon();

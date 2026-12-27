@@ -1,8 +1,13 @@
 {
-  "name": "command-z",
-  "version": "0.2.0",
+  "name": "@zileriel/command-z",
+  "version": "1.0.1",
   "main": "src/index.js",
   "types": "src/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Zileriel/command-z.git",
+    "directory": "sdk"
+  },
   "exports": {
     ".": {
       "types": "./src/index.d.ts",

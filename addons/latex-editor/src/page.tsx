@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToString } from "katex";
 import "katex/dist/katex.min.css";
-import type { AddonPageProps } from "command-z";
+import type { AddonPageProps } from "@zileriel/command-z";
 import { Button, ErrorMessage, Row, TextArea, useEditor } from "command-z/ui";
 import "./style.css";
 

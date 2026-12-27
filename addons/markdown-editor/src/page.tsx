@@ -1,7 +1,7 @@
 import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { AddonPageProps } from "command-z";
+import type { AddonPageProps } from "@zileriel/command-z";
 import { Button, Card, Row, TextArea, useEditor } from "command-z/ui";
 import "./style.css";
 

@@ -1,5 +1,5 @@
 import React from "react";
-import type { AddonPageProps } from "command-z";
+import type { AddonPageProps } from "@zileriel/command-z";
 import { Button, Row, TextArea, useEditor } from "command-z/ui";
 
 const clean = (text: string) =>

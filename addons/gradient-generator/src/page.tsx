@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import type { AddonPageProps } from "command-z";
+import type { AddonPageProps } from "@zileriel/command-z";
 import { CodeBlock, Input, Row, Select, useSubmit } from "command-z/ui";
 import "./style.css";
 

@@ -586,10 +586,14 @@ export function createAddonManager(
       }
     }
 
-    await cp(sdkDirectory, path.join(dir, "node_modules", "command-z"), {
-      recursive: true,
-      force: true,
-    });
+    await cp(
+      sdkDirectory,
+      path.join(dir, "node_modules", "@zileriel/command-z"),
+      {
+        recursive: true,
+        force: true,
+      },
+    );
   };
 
   const setEnabled = async (id: string, enabled: boolean) => {
@@ -919,9 +923,13 @@ export function createAddonManager(
       directory,
       { recursive: true },
     ).catch(() => {});
-    await cp(sdkDirectory, path.join(directory, "node_modules", "command-z"), {
-      recursive: true,
-    }).catch(() => {});
+    await cp(
+      sdkDirectory,
+      path.join(directory, "node_modules", "@zileriel/command-z"),
+      {
+        recursive: true,
+      },
+    ).catch(() => {});
     return install(directory);
   };
 

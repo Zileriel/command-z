@@ -1,4 +1,4 @@
-const { Addon, Command } = require("command-z");
+const { Addon, Command } = require("@zileriel/command-z");
 
 const { fas } = require("@fortawesome/free-solid-svg-icons");
 const { far } = require("@fortawesome/free-regular-svg-icons");

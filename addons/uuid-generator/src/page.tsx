@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import type { AddonPageProps } from "command-z";
+import type { AddonPageProps } from "@zileriel/command-z";
 import { Button, CodeBlock, EmptyState, Row, useSubmit } from "command-z/ui";
 
 export default function Page({ search, host }: AddonPageProps) {

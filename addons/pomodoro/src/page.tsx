@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import type { AddonPageProps } from "command-z";
+import type { AddonPageProps } from "@zileriel/command-z";
 import {
   Button,
   FooterHint,

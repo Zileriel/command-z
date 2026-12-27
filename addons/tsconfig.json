@@ -3,8 +3,8 @@
   "compilerOptions": {
     "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.addons.tsbuildinfo",
     "paths": {
-      "command-z": ["../sdk/src/index.d.ts"],
-      "command-z/ui": ["../sdk/src/ui.tsx"]
+      "@zileriel/command-z": ["../sdk/src/index.d.ts"],
+      "@zileriel/command-z/ui": ["../sdk/src/ui.tsx"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "index.d.ts"],

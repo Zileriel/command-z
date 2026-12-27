@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import type { AddonPageProps } from "command-z";
+import type { AddonPageProps } from "@zileriel/command-z";
 import { Button, EmptyState, Row, useEditor } from "command-z/ui";
 
 const cases: Record<string, (text: string) => string> = {

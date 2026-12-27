@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import type { AddonPageProps } from "command-z";
+import type { AddonPageProps } from "@zileriel/command-z";
 import { Button, Row, Select, TextArea, useSubmit } from "command-z/ui";
 import { Response, useSend } from "./shared";
 

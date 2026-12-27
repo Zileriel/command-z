@@ -1,4 +1,4 @@
-const { Addon, Command } = require("command-z");
+const { Addon, Command } = require("@zileriel/command-z");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const os = require("node:os");

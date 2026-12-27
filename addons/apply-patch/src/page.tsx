@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { diffLines } from "diff";
-import type { AddonPageProps } from "command-z";
+import type { AddonPageProps } from "@zileriel/command-z";
 import {
   Button,
   ErrorMessage,
@@ -8,7 +8,7 @@ import {
   Section,
   TextArea,
   useSubmit,
-} from "command-z/ui";
+} from "@zileriel/command-z/ui";
 import { applyPatch, type PatchResult } from "./patch";
 import "./style.css";
 
