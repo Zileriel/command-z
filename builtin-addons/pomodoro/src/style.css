@@ -1,0 +1,30 @@
+.pomodoro {
+  align-items: center;
+  --tone: #ef5f57;
+}
+.pomodoro.break {
+  --tone: #3fb28f;
+}
+.pomodoro > strong {
+  font-size: 76px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.pomodoro progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--tone);
+}
+.pomodoro-rounds {
+  display: flex;
+  gap: 6px;
+}
+.pomodoro-rounds i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+}
+.pomodoro-rounds i.done {
+  background: var(--tone);
+}

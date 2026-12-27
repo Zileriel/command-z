@@ -6,7 +6,7 @@
 - [ ] Postman
 - [ ] Clipboard History
 - [ ] Notes
-- [ ] Pomodoro
+- [x] Pomodoro
 - [ ] Translator
 - [ ] System Monitor
 - [ ] Environment Variables
