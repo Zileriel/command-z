@@ -1,11 +1,7 @@
 import { createElement, useEffect } from "react";
 import { LuGlobe, LuSearch } from "react-icons/lu";
 import type { Command, Context, Extension } from "../../sdk/index.ts";
-import {
-  EmptyState,
-  FooterHint,
-  PageFooter,
-} from "../../../addon-sdk/src/ui.tsx";
+import { EmptyState, FooterHint, PageFooter } from "../../../sdk/src/ui.tsx";
 
 const DOMAIN =
   /^(https?:\/\/\S+|([a-z0-9-]+\.)+(com|org|net|io|dev|app|lt)(\/\S*)?)$/i;

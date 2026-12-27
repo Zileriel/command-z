@@ -1,5 +1,5 @@
 import React from "react";
-import type { AddonPageProps } from "../../../addon-sdk/src";
+import type { AddonPageProps } from "../../../sdk/src";
 
 export default function HelloAddonPage({ addonName }: AddonPageProps) {
   return (

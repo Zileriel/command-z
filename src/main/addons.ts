@@ -58,8 +58,8 @@ export function createAddonManager(
 
   const root = path.join(directory, "addons");
   const sdkDirectory = app.isPackaged
-    ? path.join(process.resourcesPath, "addon-sdk")
-    : path.resolve(process.cwd(), "addon-sdk");
+    ? path.join(process.resourcesPath, "sdk")
+    : path.resolve(process.cwd(), "sdk");
   const processes = new Map<string, ReturnType<typeof utilityProcess.fork>>();
   const readyProcesses = new Map<string, Promise<void>>();
   const pending = new Map<string, (value: unknown) => void>();

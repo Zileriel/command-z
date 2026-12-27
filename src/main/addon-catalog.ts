@@ -17,8 +17,8 @@ export interface AddonManifest {
 
 export function getBuiltinAddonDirectory() {
   return app.isPackaged
-    ? path.join(process.resourcesPath, "builtin-addons")
-    : path.resolve(process.cwd(), "builtin-addons");
+    ? path.join(process.resourcesPath, "addons")
+    : path.resolve(process.cwd(), "addons");
 }
 
 export async function readAddonManifest(directory: string) {

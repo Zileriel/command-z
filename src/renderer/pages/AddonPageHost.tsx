@@ -3,7 +3,7 @@ import * as ReactJSXRuntime from "react/jsx-runtime";
 import * as ReactJSXDevRuntime from "react/jsx-dev-runtime";
 import * as ReactDOM from "react-dom";
 import type { Context } from "../../sdk/index.ts";
-import { ErrorMessage } from "../../../addon-sdk/src/ui.tsx";
+import { ErrorMessage } from "../../../sdk/src/ui.tsx";
 
 class Boundary extends React.Component<
   { children: ReactNode },

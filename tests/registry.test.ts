@@ -122,10 +122,10 @@ test("smart search includes fallback alongside matches", () => {
   );
 });
 test("every builtin addon is complete", () => {
-  const ids = readdirSync("builtin-addons");
+  const ids = readdirSync("addons");
   assert.ok(ids.length >= 18);
   for (const id of ids) {
-    const dir = `builtin-addons/${id}`;
+    const dir = `addons/${id}`;
     const manifest = JSON.parse(readFileSync(`${dir}/addon.json`, "utf8"));
     assert.equal(manifest.id, id);
     const files = [

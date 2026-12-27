@@ -34,12 +34,12 @@
     ],
     "extraResources": [
       {
-        "from": "builtin-addons",
-        "to": "builtin-addons"
+        "from": "addons",
+        "to": "addons"
       },
       {
-        "from": "addon-sdk",
-        "to": "addon-sdk"
+        "from": "sdk",
+        "to": "sdk"
       },
       {
         "from": "examples",

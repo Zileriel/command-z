@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { FooterHint, PageFooter } from "../../../addon-sdk/src/ui.tsx";
+import { FooterHint, PageFooter } from "../../../sdk/src/ui.tsx";
 import type { Context } from "../../sdk/index.ts";
 
 interface SettingField {

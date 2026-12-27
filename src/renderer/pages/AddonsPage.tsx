@@ -15,7 +15,7 @@ import {
   Tabs,
   Toggle,
   PageFooter,
-} from "../../../addon-sdk/src/ui.tsx";
+} from "../../../sdk/src/ui.tsx";
 
 export interface AddonsPageState {
   tab: "Browse" | "Installed";

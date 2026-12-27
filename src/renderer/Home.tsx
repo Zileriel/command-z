@@ -17,7 +17,7 @@ import type {
 } from "../sdk/index.ts";
 import { settings as settingsExtension } from "../extensions/settings/index.ts";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
-import { ErrorMessage, LoadingState } from "../../addon-sdk/src/ui.tsx";
+import { ErrorMessage, LoadingState } from "../../sdk/src/ui.tsx";
 import { AddonPageHost } from "./pages/AddonPageHost.tsx";
 import { AddonsPage, type AddonsPageState } from "./pages/AddonsPage.tsx";
 

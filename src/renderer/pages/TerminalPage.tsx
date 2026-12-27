@@ -19,7 +19,7 @@ import {
   Row,
   Stack,
   PageFooter,
-} from "../../../addon-sdk/src/ui.tsx";
+} from "../../../sdk/src/ui.tsx";
 import type { Context, ShellJob } from "../../sdk/index.ts";
 
 const RISKY =

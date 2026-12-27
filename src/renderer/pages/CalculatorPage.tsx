@@ -7,7 +7,7 @@ import {
   clearHistory,
   loadHistory,
 } from "../../extensions/calculator/history.ts";
-import { FooterHint, PageFooter } from "../../../addon-sdk/src/ui.tsx";
+import { FooterHint, PageFooter } from "../../../sdk/src/ui.tsx";
 
 export function CalculatorPage({
   input,

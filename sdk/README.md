@@ -55,7 +55,7 @@ Example `page.tsx`:
 
 ```tsx
 import React from "react";
-import type { AddonPageProps } from "../../addon-sdk";
+import type { AddonPageProps } from "../../sdk";
 
 export default function HelloAddonPage({ addonName }: AddonPageProps) {
   return (

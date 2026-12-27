@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LuCircleX, LuLoaderCircle, LuTrash2 } from "react-icons/lu";
-import { FooterHint, PageFooter } from "../../../addon-sdk/src/ui.tsx";
+import { FooterHint, PageFooter } from "../../../sdk/src/ui.tsx";
 import type { AppInfo, Context } from "../../sdk/index.ts";
 
 export function SearchAppsPage({
