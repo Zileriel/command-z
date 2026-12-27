@@ -1,0 +1,14 @@
+{
+  "name": "lucide-icons",
+  "private": true,
+  "version": "1.0.1",
+  "author": "zileriel",
+  "displayName": "Lucide Icons",
+  "description": "Search, preview and copy Lucide icons in multiple formats.",
+  "category": "Icons",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs",
+  "dependencies": {
+    "lucide-static": "^1.96.0"
+  }
+}

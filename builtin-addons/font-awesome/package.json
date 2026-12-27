@@ -5,7 +5,7 @@
   "author": "zileriel",
   "displayName": "Font Awesome",
   "description": "Search, preview and copy Font Awesome icons in multiple formats.",
-  "category": "Developer Tools",
+  "category": "Icons",
   "icon": "assets/icon.svg",
   "main": "src/index.cjs",
   "dependencies": {

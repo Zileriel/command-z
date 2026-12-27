@@ -126,7 +126,7 @@ addon.register(
     id: "search-icons",
     name: "Search Icons",
     description: "Search and copy Font Awesome icons.",
-    category: "Developer Tools",
+    category: "Icons",
     priority: 90,
     match: /\b(font ?awesome|icons?)\b/i,
     page: "src/page.tsx",
