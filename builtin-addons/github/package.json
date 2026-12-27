@@ -1,0 +1,10 @@
+{
+  "name": "github",
+  "version": "1.0.1",
+  "author": "zileriel",
+  "displayName": "GitHub",
+  "description": "Repositories, pull requests, issues and search, with local clones.",
+  "category": "Apps",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs"
+}

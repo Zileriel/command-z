@@ -1,0 +1,19 @@
+.gh-page {
+  height: 330px;
+  overflow: hidden;
+}
+.gh-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.gh-page .cz-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gh-meta {
+  flex: none;
+  opacity: 0.6;
+  font-size: 11px;
+}

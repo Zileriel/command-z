@@ -705,7 +705,7 @@ export function createAddonManager(
           results.push({
             addonId: addon.id,
             commandId: value.commandId ?? "addon",
-            key: value.key ?? `${addon.id}:addon`,
+            key: value.key ?? `${addon.id}:${value.commandId ?? "addon"}`,
             title: value.title ?? addon.displayName,
             subtitle: value.subtitle ?? addon.description,
             image: value.image ?? addon.icon,
