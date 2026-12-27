@@ -64,6 +64,7 @@ class Addon {
       copy: (text) => this.callHost("copy", text),
       openUrl: (url) => this.callHost("openUrl", url),
       hide: () => this.callHost("hide"),
+      notify: (title, body) => this.callHost("notify", title, body),
     });
 
     this.config = Object.freeze({

@@ -9,6 +9,7 @@ import {
   screen,
   shell,
   Tray,
+  Notification,
 } from "electron";
 import path from "node:path";
 import { execFile } from "node:child_process";
@@ -34,6 +35,10 @@ const addons = createAddonManager(app.getPath("userData"), {
 
   async openUrl(url) {
     await shell.openExternal(url);
+  },
+
+  async notify(title: string, body: string) {
+    new Notification({ title, body }).show();
   },
 
   async hide() {

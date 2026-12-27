@@ -2,7 +2,7 @@
 
 ## Addons to implement
 
-- [ ] Github
+- [x] Github
 - [ ] Postman
 - [ ] Clipboard History
 - [ ] Notes

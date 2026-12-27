@@ -25,6 +25,7 @@ export function createAddonManager(
     copy(text: string): Promise<void>;
     openUrl(url: string): Promise<void>;
     hide(): Promise<void>;
+    notify(title: string, body: string): Promise<void>;
   },
 ) {
   const root = path.join(directory, "addons");
