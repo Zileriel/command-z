@@ -8,7 +8,8 @@ import {
   rename,
 } from "node:fs/promises";
 import path from "node:path";
-import { app, utilityProcess } from "electron";
+import { app, safeStorage, utilityProcess } from "electron";
+import { createSecrets } from "./secrets.ts";
 import { build } from "esbuild";
 import { discoverBuiltinAddons, readAddonManifest } from "./addon-catalog.ts";
 import type { AddonInfo, AddonResult, AddonStreamEvent } from "../sdk/index.ts";
@@ -59,12 +60,31 @@ export function createAddonManager(
     );
   };
 
+  const secrets = createSecrets(safeStorage);
+
+  const encryptStoredSecrets = (id: string) => {
+    const save = configWrites.then(async () => {
+      const values = await readConfig(id);
+      let changed = false;
+      for (const option of runtimeConfig.get(id) ?? []) {
+        const value = values[option.id];
+        if (option.secret && secrets.needsSealing(value)) {
+          values[option.id] = secrets.seal(value);
+          changed = true;
+        }
+      }
+      if (changed) await writeConfig(id, values);
+    });
+    configWrites = save.catch((error) => console.error(error));
+  };
+
   const getConfigValue = async (id: string, key: string) => {
     const schema = runtimeConfig.get(id)?.find((option) => option.id === key);
     if (!schema) throw new Error(`Unknown addon config option: ${key}`);
 
     const values = await readConfig(id);
-    return values[key] ?? schema.default;
+    const value = schema.secret ? secrets.open(values[key]) : values[key];
+    return value ?? schema.default;
   };
 
   const setConfigValue = async (id: string, key: string, value: unknown) => {
@@ -95,7 +115,7 @@ export function createAddonManager(
 
     const save = configWrites.then(async () => {
       const values = await readConfig(id);
-      values[key] = value;
+      values[key] = schema.secret ? secrets.seal(value) : value;
       await writeConfig(id, values);
     });
     configWrites = save.catch(() => {});
@@ -107,7 +127,11 @@ export function createAddonManager(
     const values = await readConfig(id);
 
     return Object.fromEntries(
-      schema.map((option) => [option.id, values[option.id] ?? option.default]),
+      schema.map((option) => {
+        const stored = values[option.id];
+        const value = option.secret ? secrets.open(stored) : stored;
+        return [option.id, value ?? option.default];
+      }),
     );
   };
 
@@ -259,6 +283,7 @@ export function createAddonManager(
         if (message.type === "addon-ready") {
           runtimeCommands.set(id, message.commands ?? []);
           runtimeConfig.set(id, message.config ?? []);
+          encryptStoredSecrets(id);
           clearTimeout(readyTimeout);
           resolveReady();
           return;
