@@ -31,7 +31,21 @@ Command Z brings applications, system actions, calculations, web searches, and d
 
 ## Screenshots
 
-See the [screenshots directory](docs/screenshots/) for application previews.
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Command Z command palette" width="720" />
+</p>
+
+<p align="center">
+  Search applications, run commands, and access addons from a single interface.
+</p>
+
+| Addons                                        | Settings                                   |
+| --------------------------------------------- | ------------------------------------------ |
+| ![Addon catalog](docs/screenshots/addons.png) | ![Settings](docs/screenshots/settings.png) |
+
+| Terminal                                   | Addon page                                 |
+| ------------------------------------------ | ------------------------------------------ |
+| ![Terminal](docs/screenshots/terminal.png) | ![Addon page](docs/screenshots/addons.png) |
 
 ## Getting started
 
@@ -66,7 +80,7 @@ Packaged artifacts are written to `release/`.
 
 Addons can register commands, provide custom React screens, and communicate with the host through the addon SDK. Install local addon folders through Settings.
 
-Read the [Addon SDK documentation](addon-sdk/README.md) to create your own addon.
+Read the [Addon SDK documentation](sdk/README.md) to create your own addon.
 
 ## Project structure
 
