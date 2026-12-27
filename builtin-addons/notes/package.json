@@ -1,0 +1,11 @@
+{
+  "name": "notes",
+  "private": true,
+  "version": "1.0.1",
+  "author": "zileriel",
+  "displayName": "Notes",
+  "description": "Create, search and manage local notes.",
+  "category": "Utilities",
+  "icon": "assets/icon.svg",
+  "main": "src/index.cjs"
+}

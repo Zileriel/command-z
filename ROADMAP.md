@@ -4,13 +4,10 @@
 
 - [x] Github
 - [x] Postman
-- [ ] Clipboard History
 - [ ] Notes
 - [x] Pomodoro
 - [ ] Translator
 - [ ] System Monitor
 - [x] Environment Variables
-- [ ] Spotify
-- [ ] Youtube Music
-- [ ] Font Awesome
-- [ ] Unsplash
+- [x] Font Awesome
+- [x] Lucide Icons

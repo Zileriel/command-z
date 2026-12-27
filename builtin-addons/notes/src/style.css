@@ -1,0 +1,244 @@
+.notes-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.notes-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.9fr) minmax(0, 1.5fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.notes-sidebar {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.notes-sidebar-header,
+.notes-editor-header,
+.notes-toolbar {
+  display: flex;
+  align-items: center;
+}
+
+.notes-sidebar-header {
+  justify-content: space-between;
+  padding: 4px 6px 8px;
+  font-size: 13px;
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.notes-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notes-item:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.notes-item-selected {
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  border-color: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.notes-item-title {
+  display: flex;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notes-item-preview {
+  overflow: hidden;
+  font-size: 11px;
+  opacity: 0.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notes-item-date {
+  font-size: 10px;
+  opacity: 0.45;
+}
+
+.notes-editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.notes-editor-header {
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.notes-toolbar {
+  gap: 4px;
+}
+
+.notes-icon-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.notes-icon-button:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.notes-icon-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.notes-pinned {
+  color: #e6b94c;
+}
+
+.notes-danger {
+  color: #e56b6b;
+}
+
+.notes-title-input,
+.notes-content-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+}
+
+.notes-title-input {
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.notes-content-input {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.notes-title-input::placeholder,
+.notes-content-input::placeholder {
+  color: inherit;
+  opacity: 0.4;
+}
+
+.notes-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.notes-confirm button {
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: inherit;
+  cursor: pointer;
+}
+
+.notes-empty-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.notes-empty-editor strong {
+  font-size: 15px;
+}
+
+.notes-empty-editor span {
+  max-width: 230px;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.65;
+}
+
+.notes-empty-editor button {
+  margin-top: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.notes-empty-editor button:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.notes-count {
+  margin-left: auto;
+  opacity: 0.6;
+}
