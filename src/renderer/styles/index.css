@@ -35,7 +35,7 @@ body {
 .home {
   width: 720px;
   max-height: 420px;
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid #ffffff18;
   border-radius: 14px;
   background: rgb(27 28 34 / var(--home-opacity, 0.96));
@@ -1324,6 +1324,7 @@ body {
 }
 
 .addon-footer-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;

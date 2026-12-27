@@ -563,7 +563,17 @@ export default function Home() {
   };
 
   return (
-    <main className="home">
+    <main
+      className="home"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        if (event.target === inputRef.current) return;
+        event.preventDefault();
+        if (inlinePage || activePage) goBack();
+        else void host.hide();
+        inputRef.current?.focus();
+      }}
+    >
       <div className="search-row">
         {headerActive ? (
           <>
