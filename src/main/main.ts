@@ -20,6 +20,9 @@ import { createAppManager } from "./apps/index.ts";
 import { createSettingsStore } from "./settings.ts";
 import { createAddonManager } from "./addons.ts";
 import { readFile } from "node:fs/promises";
+import { appendNodeToPath } from "./node-runtime.ts";
+import { setAutostart } from "./autostart.ts";
+import { pickScreenColor } from "./eyedropper.ts";
 
 const exec = promisify(execFile);
 
@@ -27,6 +30,9 @@ let window: BrowserWindow;
 let tray: Tray | undefined;
 let quitting = false;
 let hookStarted = false;
+let pickingColor = false;
+app.setAppUserModelId("com.zileriel.commandz");
+appendNodeToPath();
 const settings = createSettingsStore(app.getPath("userData"));
 const addons = createAddonManager(app.getPath("userData"), {
   async copy(text) {
@@ -272,6 +278,7 @@ function matchesDisplayBounds(rect: {
 }
 
 async function toggle(): Promise<void> {
+  if (pickingColor) return;
   if (window.isVisible()) {
     window.hide();
     return;
@@ -429,7 +436,7 @@ ipcMain.handle("settings-set", (_event, key: string, value: unknown) => {
     registerActivationShortcut();
   }
   if (key === "autostart") {
-    app.setLoginItemSettings({ openAtLogin: Boolean(value) });
+    void setAutostart(Boolean(value)).catch(console.error);
   }
   if (key === "developerTools") {
     if (Boolean(value)) window.webContents.openDevTools({ mode: "detach" });
@@ -568,8 +575,27 @@ if (!app.requestSingleInstanceLock()) {
       );
     }
     registerActivationShortcut();
+    void setAutostart(Boolean(settings.getAll().autostart), true).catch(
+      console.error,
+    );
   });
 }
+
+ipcMain.handle("pick-color", async () => {
+  if (pickingColor) return null;
+  pickingColor = true;
+  try {
+    window.hide();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const color = await pickScreenColor();
+    if (color) clipboard.writeText(color.toUpperCase());
+    return color;
+  } finally {
+    pickingColor = false;
+    window.show();
+    window.focus();
+  }
+});
 
 ipcMain.handle("files-pick-text", async () => {
   const result = await dialog.showOpenDialog(window, {

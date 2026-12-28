@@ -13,9 +13,10 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "rebuild:native": "electron-rebuild -f -w uiohook-napi",
     "postinstall": "electron-rebuild -f -w uiohook-napi",
-    "dist": "npm run build && electron-builder",
-    "dist:win": "npm run build && electron-builder --win",
-    "dist:portable": "npm run build && electron-builder --win portable"
+    "dist": "npm run fetch:node && npm run build && electron-builder",
+    "dist:win": "npm run fetch:node && npm run build && electron-builder --win",
+    "dist:portable": "npm run fetch:node && npm run build && electron-builder --win portable",
+    "fetch:node": "node scripts/fetch-node.mjs"
   },
   "build": {
     "appId": "com.zileriel.commandz",
@@ -62,7 +63,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Command Z"
-    }
+    },
+    "afterPack": "scripts/after-pack.cjs"
   },
   "dependencies": {
     "@zileriel/command-z": "^1.0.0",

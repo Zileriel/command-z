@@ -162,6 +162,10 @@ export interface AddonPageHost extends AddonHost {
     onUpdate(listener: (job: ShellJob) => void): () => void;
   };
 
+  screen: {
+    pickColor(): Promise<string | null>;
+  };
+
   files: {
     pickTextFile(): Promise<{
       name: string;

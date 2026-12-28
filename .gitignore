@@ -5,3 +5,4 @@ dist-electron/
 .DS_Store
 npm-debug.log*
 release/
+vendor/

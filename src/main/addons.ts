@@ -10,6 +10,7 @@ import {
 import path from "node:path";
 import { app, safeStorage, utilityProcess } from "electron";
 import { createSecrets } from "./secrets.ts";
+import { npmCommand } from "./node-runtime.ts";
 import { discoverBuiltinAddons, readAddonManifest } from "./addon-catalog.ts";
 import type { AddonInfo, AddonResult, AddonStreamEvent } from "../sdk/index.ts";
 import { execFile } from "node:child_process";
@@ -572,15 +573,18 @@ export function createAddonManager(
       const installedHash = await readFile(markerPath, "utf8").catch(() => "");
 
       if (installedHash !== hash) {
-        await execFileAsync(
-          process.platform === "win32" ? "npm.cmd" : "npm",
-          ["install", "--omit=dev", "--no-audit", "--no-fund"],
-          {
-            cwd: dir,
-            shell: process.platform === "win32",
-            windowsHide: true,
-          },
-        );
+        const npm = npmCommand([
+          "install",
+          "--omit=dev",
+          "--no-audit",
+          "--no-fund",
+        ]);
+        await execFileAsync(npm.file, npm.args, {
+          cwd: dir,
+          env: npm.env,
+          shell: npm.shell,
+          windowsHide: true,
+        });
 
         await writeFile(markerPath, hash, "utf8");
       }

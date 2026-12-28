@@ -100,6 +100,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
       };
     },
   },
+  screen: {
+    pickColor: () => ipcRenderer.invoke("pick-color"),
+  },
   files: {
     pickTextFile: () => ipcRenderer.invoke("files-pick-text"),
   },

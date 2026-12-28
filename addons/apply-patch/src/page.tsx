@@ -60,6 +60,7 @@ export default function Page({ host, search }: AddonPageProps) {
 
   return (
     <div className="cz-page">
+      <div className="cz-split">
       <Section
         title={name || "Source"}
         actions={<Button onClick={() => void browse()}>Browse files</Button>}
@@ -96,6 +97,7 @@ export default function Page({ host, search }: AddonPageProps) {
           placeholder="Unified diff, apply-patch or SEARCH/REPLACE"
         />
       </Section>
+      </div>
       <ErrorMessage>{error}</ErrorMessage>
       <Button
         variant="primary"

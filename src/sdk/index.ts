@@ -142,6 +142,9 @@ export interface Host {
     write: (text: string) => Promise<void>;
     onUpdate: (listener: (job: ShellJob) => void) => () => void;
   };
+  screen: {
+    pickColor: () => Promise<string | null>;
+  };
   files: {
     pickTextFile: () => Promise<{
       name: string;

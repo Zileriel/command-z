@@ -76,6 +76,15 @@ export default function Page({ search, host }: AddonPageProps) {
 
   useSubmit(search, () => host.copy(color));
 
+  const pickFromScreen = async () => {
+    try {
+      const picked = await host.screen.pickColor();
+      if (picked) updateColor(picked);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
+
   return (
     <div className="cz-page">
       <Card className="color-picker-preview">
@@ -102,6 +111,9 @@ export default function Page({ search, host }: AddonPageProps) {
             }}
           />
         </label>
+        <Button variant="primary" onClick={() => void pickFromScreen()}>
+          Pick from screen
+        </Button>
       </Row>
 
       {error && <div className="color-picker-error">{error}</div>}
