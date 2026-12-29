@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Registry } from "../src/core/command-registry.ts";
 import { calculate } from "../src/extensions/calculator/calculator.ts";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import ts from "typescript";
 
 test("prefix and fallback", () => {
   const r = new Registry();
@@ -122,20 +124,48 @@ test("smart search includes fallback alongside matches", () => {
   );
 });
 test("every builtin addon is complete", () => {
-  const ids = readdirSync("addons");
+  const ids = readdirSync("addons", { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
   assert.ok(ids.length >= 18);
+
   for (const id of ids) {
-    const dir = `addons/${id}`;
-    const manifest = JSON.parse(readFileSync(`${dir}/addon.json`, "utf8"));
-    assert.equal(manifest.id, id);
-    const files = [
-      manifest.icon,
-      manifest.page,
-      manifest.entry,
-      "README.md",
-      ...manifest.commands.map((command: { page?: string }) => command.page),
-    ];
-    for (const file of files.filter(Boolean))
-      assert.ok(existsSync(`${dir}/${file}`), `${id}: ${file}`);
+    const dir = path.join("addons", id);
+    const manifest = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8"));
+    assert.equal(manifest.name, id);
+    for (const key of ["displayName", "version", "description", "category", "icon", "main"]) {
+      assert.equal(typeof manifest[key], "string", `${id}: missing ${key}`);
+      assert.ok(manifest[key].trim(), `${id}: empty ${key}`);
+    }
+
+    const checkFile = (file: string) => {
+      const filePath = path.join(dir, file);
+      assert.ok(existsSync(filePath) && statSync(filePath).isFile(), `${id}: ${file}`);
+    };
+    for (const file of [manifest.icon, manifest.main, "README.md"]) {
+      checkFile(file);
+    }
+
+    // Commands are registered in source now, not duplicated in the manifest.
+    // Validate literal page paths without executing addon code or dependencies.
+    const entry = ts.createSourceFile(
+      manifest.main,
+      readFileSync(path.join(dir, manifest.main), "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.JS,
+    );
+    const visit = (node: ts.Node) => {
+      if (
+        ts.isPropertyAssignment(node) &&
+        (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
+        node.name.text === "page" &&
+        ts.isStringLiteralLike(node.initializer)
+      ) {
+        checkFile(node.initializer.text);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(entry);
   }
 });
